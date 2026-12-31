@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * NeoForge does not look for mods inside a jar that it has already loaded for its early services,
- * so the regular mod is packed as an inner jar and handed over here.
+ * so the regular mod inside, packed the usual Jar-in-Jar way, is handed over here.
  */
 public final class ModLocator implements IModFileCandidateLocator {
     private static final Logger LOGGER = LoggerFactory.getLogger("LoadingGames");
@@ -22,7 +22,7 @@ public final class ModLocator implements IModFileCandidateLocator {
     public void findCandidates(ILaunchContext context, IDiscoveryPipeline pipeline) {
         try {
             var jar = BundledFiles.unpack(
-                    FMLPaths.GAMEDIR.get(), "/loadinggames-mod.jar", "loadinggames-mod", ".jar");
+                    FMLPaths.GAMEDIR.get(), "/META-INF/jarjar/loadinggames-mod.jar", "loadinggames-mod", ".jar");
             pipeline.addPath(jar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.WARN_ALWAYS);
         } catch (IOException | RuntimeException e) {
             // Without the inner mod the panel still closes, see NeoForgeLauncher.watchOverlay.

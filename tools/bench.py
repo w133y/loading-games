@@ -3,8 +3,9 @@
     gradlew benchmarkSetup
     python tools/bench.py --game <game folder with mods/ and config/> --runs 10
 
-Runs alternate, the first two are thrown away. While the mod is installed the minigame plays
-itself for the whole loading time, which is the worst case for the load time.
+Runs alternate, the first two are thrown away. A start that crashes is reported and repeated.
+While the mod is installed the minigame plays itself for the whole loading time, which is the worst
+case for the load time.
 """
 
 import argparse
@@ -58,9 +59,19 @@ def launch(game, with_mod, memory, timeout, autoplay="0", keep_open=False):
             process.wait(timeout)
         finally:
             process.kill()
-    if not result.exists():
-        raise SystemExit(f"The game did not finish loading, see {game / 'console.log'}")
-    return int(result.read_text()) / 1000
+    return int(result.read_text()) / 1000 if result.exists() else None
+
+
+def measure(game, with_mod, memory, timeout, attempts=3):
+    """Some modpacks crash now and then by themselves, so one crash does not stop the comparison."""
+    for attempt in range(1, attempts + 1):
+        seconds = launch(game, with_mod, memory, timeout)
+        if seconds is not None:
+            return seconds
+        kept = game / f"console-crash-{'with' if with_mod else 'without'}-{attempt}.log"
+        shutil.copyfile(game / "console.log", kept)
+        print(f"{'with mod   ' if with_mod else 'without mod'} CRASHED, see {kept}", flush=True)
+    raise SystemExit("The game does not finish loading")
 
 
 def main():
@@ -75,7 +86,7 @@ def main():
     times = {True: [], False: []}
     for run in range(args.runs + 1):
         for with_mod in (True, False):
-            seconds = launch(game, with_mod, args.memory, args.timeout)
+            seconds = measure(game, with_mod, args.memory, args.timeout)
             label = "with mod   " if with_mod else "without mod"
             print(f"{label} {seconds:7.2f} s{'  (warm-up)' if run == 0 else ''}", flush=True)
             if with_mod:

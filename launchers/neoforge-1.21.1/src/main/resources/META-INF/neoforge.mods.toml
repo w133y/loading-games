@@ -7,7 +7,9 @@ modId = "loadinggames"
 version = "${version}"
 displayName = "Loading Games"
 authors = "w1z4r_d"
-description = "Minigames in the loading window that do not slow the loading down."
+logoFile = "loadinggames.png"
+logoBlur = false
+description = "Minigames to play while Minecraft is loading: Ping Pong, Runner and Bricks."
 
 [[dependencies.loadinggames]]
 modId = "neoforge"

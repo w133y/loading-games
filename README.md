@@ -2,7 +2,7 @@
 
 Three small games to play while Minecraft is loading. They open on top of the loading window, look like a part of it, and disappear together with it.
 
-- **Ping Pong** against an opponent that can be beaten only when the game is two to three times faster than at the start
+- **Ping Pong** against the computer
 - **Runner**: a small zombie on a chicken that can flip gravity
 - **Bricks**: a wall that never ends
 
@@ -82,7 +82,7 @@ The mod works together with Drippy Loading Screen and its early loading module. 
 Measured with a modpack of 79 mods on a Ryzen 7 5800H:
 
 - With the panel open and nobody playing there was no difference.
-- With somebody playing the whole time the loading took 71.8 s instead of 70.0 s.
+- With somebody playing the whole time the loading took 72.8 s instead of 70.5 s.
 - The games used 1.2 to 1.6% of one processor core.
 
 ## Why is there a DLL inside?

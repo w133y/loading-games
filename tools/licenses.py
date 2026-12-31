@@ -30,7 +30,7 @@ def words(text):
 def main():
     # Without macros: they run at build time and are not in the library.
     tree = cargo("tree", "-e", "normal,no-proc-macro", "--target", TARGET, "--prefix", "none", "--format", "{p}")
-    used = {tuple(line.split()[:2]) for line in tree.splitlines()} - {("loadinggames", "v0.1.0")}
+    used = {tuple(line.split()[:2]) for line in tree.splitlines()}
     packages = json.loads(cargo("metadata", "--format-version", "1"))["packages"]
 
     entries = [("Rust standard library", "MIT OR Apache-2.0", "Copyright (c) The Rust Project Contributors")]

@@ -52,13 +52,20 @@ processResources {
     filesMatching('META-INF/neoforge.mods.toml') { expand properties }
 }
 
-// The regular mod. It goes inside the main jar, see ModLocator.
+// The regular mod. It goes inside the main jar as a usual Jar-in-Jar, see ModLocator.
 var innerJar = tasks.register('innerJar', Jar) {
     archiveFileName = 'loadinggames-mod.jar'
     destinationDirectory = layout.buildDirectory.dir('inner')
     from sourceSets.main.output
     manifest.attributes 'Automatic-Module-Name': 'loadinggames'
 }
+
+var innerJarMetadata = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: [[
+        identifier: [group: 'com.w1z4r_d', artifact: 'loadinggames'],
+        version: [range: "[${project.version},)", artifactVersion: "${project.version}"],
+        path: 'META-INF/jarjar/loadinggames-mod.jar',
+        isObfuscated: false,
+]]]))
 
 // modJar is the real result, a jar with only the regular mod would be misleading.
 tasks.named('jar') { enabled = false }
@@ -71,7 +78,10 @@ var modJar = tasks.register('modJar', Jar) {
         exclude 'META-INF/MANIFEST.MF'
     }
     from sourceSets.early.output
-    from innerJar
+    into('META-INF/jarjar') {
+        from innerJar
+        from(resources.text.fromString(innerJarMetadata)) { rename { 'metadata.json' } }
+    }
     from rootProject.file('LICENSE')
     from(rootProject.file('licenses')) { into 'licenses' }
     manifest.attributes 'Automatic-Module-Name': 'loadinggames.early', 'Implementation-Version': project.version
