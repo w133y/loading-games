@@ -19,7 +19,7 @@
 
 | Field | Value |
 |---|---|
-| File | `build/libs/loadinggames-1.0.0+neoforge-1.21.1.jar` |
+| File | `loadinggames-1.0.0+neoforge-1.21.1.jar` built by GitHub Actions, not a local build: its hash must match the release |
 | Display name | Loading Games 1.0.0 (NeoForge 1.21.1) |
 | Release type | Release |
 | Changelog | `changelog.md` |
