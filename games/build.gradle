@@ -1,0 +1,37 @@
+plugins {
+    id 'java-library'
+}
+
+version = mod_version
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+// Libraries that every supported version of Minecraft brings along, in the oldest version of them.
+// Minecraft and the mod loaders are missing here on purpose: nothing in this module may use them.
+dependencies {
+    compileOnly 'com.electronwill.night-config:toml:3.6.4'
+    compileOnly 'com.google.code.gson:gson:2.10'
+    compileOnly 'org.slf4j:slf4j-api:2.0.1'
+}
+
+compileJava {
+    options.release = 17 // Minecraft 1.20.1 runs on it.
+}
+
+var buildNative = tasks.register('buildNative', Exec) {
+    workingDir 'native' // .cargo/config.toml is found from here
+    // Without this the library would contain folder names of the computer that has built it.
+    var cargoHome = System.getenv('CARGO_HOME') ?: "${System.getProperty('user.home')}${File.separator}.cargo"
+    commandLine 'cargo', 'build', '--release', '--locked', '--config',
+            "target.x86_64-pc-windows-msvc.rustflags=['--remap-path-prefix=${cargoHome}=cargo']"
+    inputs.files fileTree('native') { exclude 'target' }
+    outputs.file 'native/target/release/loadinggames.dll'
+}
+
+processResources {
+    from(buildNative) { into 'natives/windows-x64' }
+}

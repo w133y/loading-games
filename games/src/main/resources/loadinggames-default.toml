@@ -1,0 +1,44 @@
+# Loading Games: minigames over the loading screen.
+# Delete a line to get its default value back.
+
+enabled = true
+
+# The section at the end of this file with the words of the minigames
+language = "en"
+
+# The minigame that opens first: "ping_pong", "runner" or "bricks"
+default_game = "ping_pong"
+
+# Minigames that can be chosen, in this order
+games = ["ping_pong", "runner", "bricks"]
+
+# 15 to 60. The games run at the same speed with any value.
+max_fps = 60
+
+# Flying squares, shaking and other small animations
+effects = true
+
+# Small icon on the title screen that opens the minigame again
+title_screen_icon = true
+
+# false removes the background: only the game itself is drawn over the loading screen.
+# On the title screen the background is always there.
+background = true
+
+# "auto" follows the loading screen, "red" and "black" ignore it
+color_scheme = "auto"
+
+# All words of the mod. For another language copy a section, give it another name, translate it,
+# and write that name into "language" above. Latin and Cyrillic letters are supported.
+
+[en]
+ping_pong = "Ping Pong"
+runner = "Runner"
+bricks = "Bricks"
+minigames = "Minigames"
+
+[uk]
+ping_pong = "Пінг-понг"
+runner = "Раннер"
+bricks = "Цеглинки"
+minigames = "Міні-ігри"

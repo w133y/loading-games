@@ -1,0 +1,16 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "loadinggames"
+version = "${version}"
+displayName = "Loading Games"
+authors = "w1z4r_d"
+description = "Minigames in the loading window that do not slow the loading down."
+
+[[dependencies.loadinggames]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+side = "CLIENT"

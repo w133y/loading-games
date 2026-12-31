@@ -1,0 +1,5 @@
+# The same line ends everywhere: they are a part of the jar, and the jar has to be reproducible.
+* text=auto eol=lf
+*.bat eol=crlf
+*.jar binary
+*.png binary

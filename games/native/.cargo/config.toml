@@ -1,0 +1,7 @@
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+    # No dependency on the Visual C++ redistributable.
+    "-C", "target-feature=+crt-static",
+    # The same source gives the same file: no time of the build inside.
+    "-C", "link-arg=/Brepro",
+]
