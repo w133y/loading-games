@@ -14,5 +14,5 @@ description = "Minigames to play while Minecraft is loading: Ping Pong, Runner a
 [[dependencies.loadinggames]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1,)"
+versionRange = "[21.1,21.2)"
 side = "CLIENT"
