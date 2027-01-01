@@ -69,17 +69,17 @@ LOADERS = {
 }
 
 
-def fetch(url, attempts=4):
+def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "generic-client"})
-    try:
-        with urllib.request.urlopen(request, timeout=30) as answer:
-            return answer.read()
-    except OSError:
-        # Also every error of urllib. The server of Forge now and then does not find a file that it has.
-        if attempts == 1:
-            raise
-    time.sleep(5)
-    return fetch(url, attempts - 1)
+    for pause in (5, 10, 20, 40, 60, 60, 0):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as answer:
+                return answer.read()
+        except OSError as e:
+            # Also every error of urllib. The server of Forge now and then does not find a file that it has.
+            print(f"{url}: {e}", flush=True)
+            time.sleep(pause)
+    raise SystemExit(f"{url} can not be downloaded")
 
 
 def download(url, file, sha1=None):
@@ -191,6 +191,27 @@ def install_game(version):
     return info["javaVersion"]["majorVersion"]
 
 
+def download_loader(name):
+    """The installer of Forge or NeoForge and what it would download. Returns it and the name of its version."""
+    game, loader = LOADERS[name]
+    if name.startswith("forge"):
+        url = FORGE.format(f"{game}-{loader}")
+    elif game == "1.20.1":
+        url = FIRST_NEOFORGE.format(f"{game}-{loader}")
+    else:
+        url = NEOFORGE.format(loader)
+    installer = HOME / "installers" / url.rsplit("/", 1)[1]
+    download(url, installer)
+    with zipfile.ZipFile(installer) as jar:
+        info = [json.loads(jar.read(file)) for file in ("version.json", "install_profile.json")]
+    # The installer gives up when a server does not answer.
+    artifacts = [library["downloads"]["artifact"] for part in info for library in part["libraries"]]
+    jobs = {(a["url"], HOME / "libraries" / a["path"], a["sha1"]) for a in artifacts if a["url"]}
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda job: download(*job), jobs))
+    return installer, info[0]["id"]
+
+
 def install(name):
     game, loader = LOADERS[name]
     major = install_game(game)
@@ -206,23 +227,8 @@ def install(name):
             download(library["url"] + path.as_posix(), HOME / "libraries" / path, library.get("sha1"))
         version = profile["id"]
     else:
-        if kind == "forge":
-            url = FORGE.format(f"{game}-{loader}")
-        elif game == "1.20.1":
-            url = FIRST_NEOFORGE.format(f"{game}-{loader}")
-        else:
-            url = NEOFORGE.format(loader)
-        installer = HOME / "installers" / url.rsplit("/", 1)[1]
-        download(url, installer)
-        with zipfile.ZipFile(installer) as jar:
-            info = [json.loads(jar.read(file)) for file in ("version.json", "install_profile.json")]
-        version = info[0]["id"]
+        installer, version = download_loader(name)
         if version not in before:
-            # The installer downloads one file after another and gives up when one of them is missing.
-            artifacts = [library["downloads"]["artifact"] for part in info for library in part["libraries"]]
-            jobs = {(a["url"], HOME / "libraries" / a["path"], a["sha1"]) for a in artifacts if a["url"]}
-            with ThreadPoolExecutor(8) as pool:
-                list(pool.map(lambda job: download(*job), jobs))
             # The installers ask for the file of the official launcher.
             (HOME / "launcher_profiles.json").write_text('{"profiles":{}}', encoding="utf-8")
             command = [java(major), "-jar", installer, "--installClient", HOME]
@@ -334,6 +340,8 @@ def main():
     actions = parser.add_subparsers(dest="action", required=True)
     action = actions.add_parser("install")
     action.add_argument("names", nargs="+", choices=LOADERS)
+    action = actions.add_parser("download", help="only the files of a mod loader, for every version")
+    action.add_argument("loader", choices=("forge", "neoforge"))
     action = actions.add_parser("run")
     action.add_argument("name", choices=LOADERS)
     action.add_argument("mods", nargs="*", type=Path)
@@ -341,6 +349,11 @@ def main():
     if args.action == "install":
         for name in args.names:
             install(name)
+    elif args.action == "download":
+        for name in LOADERS:
+            if name.startswith(args.loader + "-"):
+                download_loader(name)
+                print(f"{name}: downloaded", flush=True)
     else:
         game_dir = HOME / "games" / args.name
         shutil.rmtree(game_dir / "mods", ignore_errors=True)

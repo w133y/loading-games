@@ -126,9 +126,33 @@ jobs:
       - id: list
         run: echo "games=$(python3 tools/versions.py)" >> "$GITHUB_OUTPUT"
 
+  # The server of Forge does not stand it when all its versions ask for their files at once.
+  forge:
+    name: Files of Forge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - uses: actions/cache@v6
+        with:
+          path: build/play
+          key: forge-${{ hashFiles('tools/play.py') }}
+          restore-keys: forge-
+
+      - run: python tools/play.py download forge
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: forge
+          path: build/play
+
   game:
     name: ${{ matrix.version }} on ${{ matrix.desktop }}
-    needs: [build, versions]
+    needs: [build, versions, forge]
     runs-on: ${{ matrix.desktop == 'macOS' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
@@ -155,6 +179,12 @@ jobs:
         with:
           name: loadinggames
           path: jars
+
+      - uses: actions/download-artifact@v8
+        if: startsWith(matrix.version, 'forge-')
+        with:
+          name: forge
+          path: build/play
 
       - name: Desktop without a screen
         if: runner.os == 'Linux'
