@@ -1,0 +1,21 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Forge has no loading window of its own in these versions.
+apply from: rootProject.file('launchers/common/one-part-jar.gradle')
+apply from: rootProject.file('launchers/common/forge.gradle')
+
+addParts(sourceSets.main, 'mod-forge', 'metadata-forge', 'game-26.1', 'resources-26.1')
+
+dependencies {
+    compileOnly "org.lwjgl:lwjgl-glfw:${lwjgl_version}@jar" // Minecraft has used it before 26.3.
+}
+
+jar {
+    destinationDirectory = libs
+    manifest.attributes 'MixinConfigs': 'loadinggames.mixins.json'
+}

@@ -1,36 +1,44 @@
 package com.w1z4r_d.loadinggames;
 
+import com.mojang.blaze3d.platform.Window;
 import com.w1z4r_d.loadinggames.games.LoadingGames;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import org.lwjgl.glfw.GLFW;
 
-/** What the mod does in the running game. The events of a mod loader only call it. */
+/** What the mod does in the running game. The mixins and the events of a mod loader only call it. */
 public final class LoadingGamesClient {
     private static Runnable loadingFinished;
     private static boolean staysOnScreen;
+    private static Window window;
 
     private LoadingGamesClient() {}
 
     /** @param whenLoaded tells the games about the end of the loading */
     public static void start(Runnable whenLoaded) {
         loadingFinished = whenLoaded;
-        windowExists();
+        keepOnScreen(LoadingGames.isOpen());
     }
 
-    /** Newer mod loaders construct the mods before the window of the game. */
+    /** To be called as soon as there is a window, if the mod starts before that. */
     static void windowExists() {
-        if (Minecraft.getInstance() != null) {
-            keepOnScreen(LoadingGames.isOpen());
-        }
+        keepOnScreen(LoadingGames.isOpen());
+    }
+
+    /**
+     * Minecraft itself knows its window only a while later.
+     *
+     * @return true if it can be seen already
+     */
+    public static boolean windowConstructed(Window constructed) {
+        window = constructed;
+        return !Game.SHOWS_WINDOW_LATER;
     }
 
     public static void tick() {
         // The launcher notices the end of the loading earlier. This is for a loading screen that it
         // does not know, because the usual one is switched off or replaced.
-        if (loadingFinished != null && Minecraft.getInstance().getOverlay() == null) {
+        if (loadingFinished != null && !Game.isLoading()) {
             loadingFinished.run();
             loadingFinished = null;
         }
@@ -38,7 +46,7 @@ public final class LoadingGamesClient {
     }
 
     /** The icon for this screen, or null. */
-    public static Button icon(Screen screen) {
+    public static MinigameIcon icon(Screen screen) {
         return screen instanceof TitleScreen && LoadingGames.canReopen()
                 ? new MinigameIcon(screen.width, screen.height)
                 : null;
@@ -61,11 +69,16 @@ public final class LoadingGamesClient {
      * would happen on every click on it, so the panel decides then, see window.rs.
      */
     private static void keepOnScreen(boolean stay) {
-        var window = Minecraft.getInstance().getWindow();
-        if (stay != staysOnScreen && window != null) {
+        if (stay == staysOnScreen) {
+            return;
+        }
+        // Newer mod loaders construct the mods before the game.
+        if (window == null && Minecraft.getInstance() != null) {
+            window = Minecraft.getInstance().getWindow();
+        }
+        if (window != null) {
             staysOnScreen = stay;
-            // Mods are constructed outside of the main thread, but on Windows this only sets a flag.
-            GLFW.glfwSetWindowAttrib(window.getWindow(), GLFW.GLFW_AUTO_ICONIFY, stay ? GLFW.GLFW_FALSE : GLFW.GLFW_TRUE);
+            Game.minimizeOnFocusLoss(window, !stay);
         }
     }
 }

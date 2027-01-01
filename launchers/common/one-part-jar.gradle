@@ -1,0 +1,23 @@
+// For mod loaders that show nothing before the window of the game: the mod and the games in one jar.
+
+apply from: rootProject.file('launchers/common/parts.gradle')
+
+addParts(sourceSets.main, 'mixin', 'window')
+
+var hasNightConfig = configurations.findByName('include') != null // Fabric brings no library for the settings file.
+
+jar {
+    from(configurations.games.elements.map { jars -> jars.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from rootProject.file('LICENSE')
+    from(rootProject.file('licenses')) {
+        into 'licenses'
+        if (!hasNightConfig) {
+            exclude 'Night-Config*'
+        }
+    }
+    manifest.attributes 'Implementation-Version': project.version
+}
+
+ext.libs = rootProject.layout.buildDirectory.dir('libs')

@@ -1,0 +1,42 @@
+// The sources of a launcher. What several of them need is in the folders next to this file, and every
+// launcher names the ones it uses. A number in the name of a folder is the oldest version it is for.
+
+version = "${mod_version}+${project.name}"
+base.archivesName = 'loadinggames'
+
+ext.addParts = { SourceSet set, String... names ->
+    names.each {
+        set.java.srcDir rootProject.file("launchers/common/$it")
+        set.resources.srcDir rootProject.file("launchers/common/$it")
+    }
+}
+
+sourceSets.configureEach {
+    resources.exclude '**/*.java'
+}
+
+addParts(sourceSets.main, 'client', 'resources')
+
+configurations {
+    games { transitive = false }
+}
+
+dependencies {
+    games project(':games')
+    compileOnly project(':games')
+}
+
+// The numbers in the descriptions of the mod, see gradle.properties of each launcher.
+afterEvaluate {
+    processResources {
+        var values = [
+                version: project.version,
+                java: compileJava.options.release.getOrElse(java.toolchain.languageVersion.get().asInt()),
+        ]
+        ['minecraft_range', 'loader_range', 'pack_formats', 'fabric_loader_min'].each {
+            values[it] = project.findProperty(it) ?: ''
+        }
+        inputs.properties values
+        filesMatching(['META-INF/*mods.toml', 'fabric.mod.json', '*.mixins.json', 'pack.mcmeta']) { expand values }
+    }
+}

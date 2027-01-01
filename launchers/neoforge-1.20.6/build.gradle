@@ -1,0 +1,41 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+apply from: rootProject.file('launchers/common/two-part-jar.gradle')
+
+addParts(sourceSets.early, 'early-neoforge')
+addParts(sourceSets.main, 'game-1.18.2', 'icon-1.20')
+
+sourceSets {
+    launch  // empty, see the client run below
+}
+
+neoForge {
+    version = neoforge_version
+    addModdingDependenciesTo sourceSets.early
+    addModdingDependenciesTo sourceSets.launch
+
+    runs {
+        // Starts without the project's classes: the built jar is loaded from run/mods the same
+        // way a launcher does it, because that path is exactly what needs testing.
+        // An empty source set, or NeoForge finds the mod in the build folders of the project too.
+        client {
+            client()
+            gameDirectory = rootProject.file('run')
+            sourceSet = sourceSets.launch
+            loadedMods = []
+        }
+    }
+}
+
+tasks.register('installToRun', Copy) {
+    description = 'Puts the built jar into run/mods.'
+    from tasks.named('modJar')
+    into rootProject.file('run/mods')
+    rename { 'loadinggames.jar' }
+}
+tasks.named('runClient') { dependsOn 'installToRun' }

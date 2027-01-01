@@ -1,0 +1,19 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+apply from: rootProject.file('launchers/common/two-part-jar.gradle')
+
+addParts(sourceSets.early, 'early-neoforge', 'early-neoforge-1.21.9')
+addParts(sourceSets.main, 'mixin', 'window-early', 'mod-neoforge', 'game-1.21.9', 'resources-mixin')
+
+neoForge {
+    enable {
+        version = neoforge_version
+        disableRecompilation = true
+    }
+    addModdingDependenciesTo sourceSets.early
+}

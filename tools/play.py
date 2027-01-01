@@ -1,7 +1,9 @@
 """Installs Minecraft with a mod loader into a folder of its own and starts it like a launcher does.
 
     python tools/play.py install forge-1.20.1 fabric-1.21.1
-    python tools/play.py run forge-1.20.1 path/to/mod.jar
+    python tools/play.py run forge-1.20.1 build/libs
+
+Instead of a folder with the jars of the mod also any other files can be given.
 
 The folder is LOADINGGAMES_PLAY or build/play. The game starts offline, so only the title screen and
 single player work. Sounds are not downloaded.
@@ -32,18 +34,38 @@ FABRIC = "https://meta.fabricmc.net/v2/versions/loader/{1}/{0}/profile/json"
 
 # Name, version of Minecraft, version of the loader.
 LOADERS = {
+    "forge-1.18.2": ("1.18.2", "40.3.12"),
+    "forge-1.19.2": ("1.19.2", "43.5.2"),
     "forge-1.20.1": ("1.20.1", "47.4.32"),
+    "forge-1.20.6": ("1.20.6", "50.2.17"),
     "forge-1.21.1": ("1.21.1", "52.1.24"),
+    "forge-1.21.5": ("1.21.5", "55.1.18"),
+    "forge-1.21.8": ("1.21.8", "58.1.26"),
+    "forge-1.21.10": ("1.21.10", "60.1.18"),
+    "forge-1.21.11": ("1.21.11", "61.2.7"),
+    "forge-26.1.2": ("26.1.2", "64.1.9"),
+    "forge-26.2": ("26.2", "65.1.11"),
+    "forge-26.3": ("26.3", "66.1.14"),
     "forge-26.4.1": ("26.4.1", "68.0.4"),
     "neoforge-1.20.1": ("1.20.1", "47.1.106"),
+    "neoforge-1.20.6": ("1.20.6", "20.6.144"),
     "neoforge-1.21.1": ("1.21.1", "21.1.269"),
     "neoforge-1.21.3": ("1.21.3", "21.3.100"),
     "neoforge-1.21.4": ("1.21.4", "21.4.161"),
     "neoforge-1.21.5": ("1.21.5", "21.5.101"),
+    "neoforge-1.21.8": ("1.21.8", "21.8.57"),
+    "neoforge-1.21.10": ("1.21.10", "21.10.64"),
+    "neoforge-1.21.11": ("1.21.11", "21.11.48"),
+    "neoforge-26.1.2": ("26.1.2", "26.1.2.130"),
+    "neoforge-26.2": ("26.2", "26.2.0.95"),
+    "neoforge-26.3": ("26.3", "26.3.0.119"),
     "neoforge-26.4.1": ("26.4.1", "26.4.1.9-beta"),
 } | {
     f"fabric-{game}": (game, "0.20.1")
-    for game in ("1.20.1", "1.20.4", "1.20.6", "1.21.1", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11", "26.4.1")
+    for game in (
+        *("1.18.2", "1.19.2", "1.20.1", "1.20.4", "1.20.6", "1.21.1", "1.21.4", "1.21.5", "1.21.8"),
+        *("1.21.10", "1.21.11", "26.1.2", "26.2", "26.3", "26.4.1"),
+    )
 }
 
 
@@ -52,9 +74,9 @@ def fetch(url, attempts=4):
     try:
         with urllib.request.urlopen(request, timeout=30) as answer:
             return answer.read()
-    except OSError as error:
-        # Also every error of urllib. A missing file will not appear.
-        if attempts == 1 or getattr(error, "code", 500) < 500:
+    except OSError:
+        # Also every error of urllib. The server of Forge now and then does not find a file that it has.
+        if attempts == 1:
             raise
     time.sleep(5)
     return fetch(url, attempts - 1)
@@ -145,6 +167,13 @@ def install_game(version):
         artifact = library["downloads"].get("artifact")
         if artifact and allowed(library.get("rules")):
             jobs.append((artifact["url"], HOME / "libraries" / artifact["path"], artifact["sha1"]))
+    natives = [
+        library["downloads"]["classifiers"][library["natives"][SYSTEM]]
+        for library in info["libraries"]
+        if SYSTEM in library.get("natives", {}) and allowed(library.get("rules"))
+    ]
+    for artifact in natives:
+        jobs.append((artifact["url"], HOME / "libraries" / artifact["path"], artifact["sha1"]))
     index = HOME / "assets" / "indexes" / f"{info['assetIndex']['id']}.json"
     download(info["assetIndex"]["url"], index, info["assetIndex"]["sha1"])
     for name, entry in json.loads(index.read_text(encoding="utf-8"))["objects"].items():
@@ -154,6 +183,10 @@ def install_game(version):
             jobs.append((url, HOME / "assets" / "objects" / path, entry["hash"]))
     with ThreadPoolExecutor(16) as pool:
         list(pool.map(lambda job: download(*job), jobs))
+    # Until 1.18.2 the launcher unpacked the libraries of the system.
+    for artifact in natives:
+        with zipfile.ZipFile(HOME / "libraries" / artifact["path"]) as jar:
+            jar.extractall(HOME / "natives" / version)
     return info["javaVersion"]["majorVersion"]
 
 
@@ -218,7 +251,7 @@ def command(name, game_dir, memory="4G"):
         "auth_xuid": "0",
         "user_type": "legacy",
         "version_type": "release",
-        "natives_directory": game_dir / "natives",
+        "natives_directory": HOME / "natives" / LOADERS[name][0],
         "launcher_name": "loadinggames",
         "launcher_version": "1",
         "classpath": os.pathsep.join(map(str, paths)),
@@ -246,8 +279,24 @@ def command(name, game_dir, memory="4G"):
     ]
 
 
+def numbers(version):
+    return tuple(int(number) for number in version.split("."))
+
+
+def find_jar(name, folder):
+    """The jar of this mod for a version. They are named after the oldest one that they are for."""
+    loader, game = ("forge", "1.20.1") if name == "neoforge-1.20.1" else name.split("-")
+    jars = {numbers(jar.stem.rsplit("-", 1)[1]): jar for jar in Path(folder).glob(f"loadinggames-*+{loader}-*.jar")}
+    fitting = [version for version in jars if version <= numbers(game)]
+    if not fitting:
+        raise SystemExit(f"There is no jar for {name} in {folder}")
+    return jars[max(fitting)]
+
+
 def start(name, game_dir, mods, memory="4G", more=(), environment=None):
     """Puts the mods into the game folder and starts the game. Its output goes to console.log.
+
+    A folder stands for the jar of this mod in there.
 
     `more` is added to the arguments of the game.
     """
@@ -255,7 +304,8 @@ def start(name, game_dir, mods, memory="4G", more=(), environment=None):
     folder = game_dir / "mods"
     folder.mkdir(parents=True, exist_ok=True)
     for mod in mods:
-        shutil.copyfile(mod, folder / Path(mod).name)
+        mod = find_jar(name, mod) if Path(mod).is_dir() else Path(mod)
+        shutil.copyfile(mod, folder / mod.name)
     with open(game_dir / "console.log", "w", encoding="utf-8") as console:
         return subprocess.Popen(
             [*command(name, game_dir, memory), *more],

@@ -1,0 +1,22 @@
+plugins {
+    id 'java'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+apply from: rootProject.file('launchers/common/one-part-jar.gradle')
+
+addParts(sourceSets.main, 'fabric', 'game-26.1', 'resources-26.1')
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    compileOnly "org.lwjgl:lwjgl-sdl:${lwjgl_version}" // Minecraft uses it since 26.3.
+    include "com.electronwill.night-config:core:${night_config_version}"
+    include "com.electronwill.night-config:toml:${night_config_version}"
+}
+
+jar {
+    destinationDirectory = libs
+}

@@ -1,0 +1,16 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+apply from: rootProject.file('launchers/common/two-part-jar.gradle')
+apply from: rootProject.file('launchers/common/forge.gradle')
+
+addParts(sourceSets.early, 'early-forge', 'early-forge-1.20.1', 'early-forge-1.20.6')
+addParts(sourceSets.main, 'mixin', 'window-early', 'mod-forge', 'metadata-forge', 'game-1.21.9', 'resources-mixin')
+
+tasks.named('innerJar') {
+    manifest.attributes 'MixinConfigs': 'loadinggames.mixins.json'
+}

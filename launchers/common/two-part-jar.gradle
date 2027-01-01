@@ -1,38 +1,19 @@
 // Forge and NeoForge load either the early services of a jar or the mod in it, never both. So the
 // jar for the players has the services and the games, and the regular mod is a jar inside of it.
 
-version = "${mod_version}+${project.name}"
-base.archivesName = 'loadinggames'
-
-var common = rootProject.file('launchers/common')
+apply from: rootProject.file('launchers/common/parts.gradle')
 
 sourceSets {
-    early {     // runs together with the loading window, before Minecraft
-        java.srcDir "${common}/early"
-    }
-    main {
-        java.srcDir "${common}/client"
-        resources.srcDir "${common}/resources"
-    }
+    early // runs together with the loading window, before Minecraft
 }
 
-configurations {
-    games { transitive = false }
-}
+addParts(sourceSets.early, 'early')
 
 // The mod calls the early classes and the games directly: at runtime they are in a parent module
 // layer.
 dependencies {
-    games project(':games')
     earlyCompileOnly project(':games')
-    compileOnly project(':games')
     compileOnly sourceSets.early.output
-}
-
-processResources {
-    var properties = [version: project.version]
-    inputs.properties properties
-    filesMatching('META-INF/*mods.toml') { expand properties }
 }
 
 // It goes inside the main jar as a usual Jar-in-Jar, see ModLocator.

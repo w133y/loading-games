@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "loadinggames",
+  "version": "${version}",
+  "name": "Loading Games",
+  "description": "Minigames to play while Minecraft is loading: Ping Pong, Runner and Bricks.",
+  "authors": ["w1z4r_d"],
+  "contact": {
+    "sources": "https://github.com/w133y/loading-games",
+    "issues": "https://github.com/w133y/loading-games/issues"
+  },
+  "license": "MIT",
+  "icon": "loadinggames.png",
+  "environment": "client",
+  "mixins": ["loadinggames.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min}",
+    "minecraft": "${minecraft_range}",
+    "java": ">=${java}"
+  }
+}

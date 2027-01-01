@@ -1,0 +1,36 @@
+// The plugin of Forge builds Minecraft from its decompiled source for every version. The launchers only
+// need the names in Minecraft and the libraries of Forge, and the plugin of NeoForge gets along without.
+
+neoForge {
+    enable {
+        neoFormVersion = neoform_version
+        disableRecompilation = true
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.minecraftforge.net' }
+}
+
+// Resolved on its own, because Minecraft insists on other versions of the same libraries.
+configurations {
+    forge {
+        attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
+    }
+}
+
+dependencies {
+    for (library in ['fmlcore', 'fmlloader', 'fmlearlydisplay', 'javafmllanguage']) {
+        forge "net.minecraftforge:${library}:${minecraft_version}-${forge_version}"
+    }
+    forge "net.minecraftforge:forge:${minecraft_version}-${forge_version}:universal@jar"
+    forge 'org.spongepowered:mixin:0.8.7'
+    compileOnly files(configurations.forge)
+}
+
+if (sourceSets.findByName('early') != null) {
+    neoForge.addModdingDependenciesTo sourceSets.early
+    dependencies {
+        earlyCompileOnly files(configurations.forge)
+    }
+}

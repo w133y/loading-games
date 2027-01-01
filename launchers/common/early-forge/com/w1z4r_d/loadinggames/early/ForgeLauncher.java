@@ -3,7 +3,6 @@ package com.w1z4r_d.loadinggames.early;
 import java.nio.file.Path;
 import java.util.List;
 import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.fml.loading.LoadingModList;
 import net.minecraftforge.fml.loading.progress.StartupNotificationManager;
 
 final class ForgeLauncher extends EarlyWindowLauncher {
@@ -24,10 +23,8 @@ final class ForgeLauncher extends EarlyWindowLauncher {
                 .toList();
     }
 
-    /** Errors of the mods themselves can not be seen from here, but the loading screen ends as usual then. */
     @Override
     boolean failed() {
-        var mods = LoadingModList.get();
-        return mods != null && !mods.getErrors().isEmpty();
+        return ModErrors.exist();
     }
 }

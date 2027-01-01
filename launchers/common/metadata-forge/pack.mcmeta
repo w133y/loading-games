@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "description": "Loading Games",
+    ${pack_formats}
+  }
+}

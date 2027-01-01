@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "com.w1z4r_d.loadinggames.mixin.forge",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": [
+    "ForgeLoadingOverlayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

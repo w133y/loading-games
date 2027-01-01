@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "package": "com.w1z4r_d.loadinggames.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "LoadingOverlayColors",
+    "LoadingOverlayMixin",
+    "MinecraftMixin",
+    "TitleScreenMixin",
+    "WindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

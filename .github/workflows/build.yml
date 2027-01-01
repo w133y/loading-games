@@ -90,11 +90,14 @@ jobs:
       - name: Check the list of licenses
         run: python3 tools/licenses.py --check
 
-      # The servers of the mod loaders do not always answer, the second try goes on from there.
+      # The servers of the mod loaders do not always answer, the next try goes on from there.
       - name: Build the mod
         run: |
-          build() { ./gradlew assemble -Pnatives="$PWD/natives"; }
-          build || (sleep 30; build)
+          for try in 1 2 3 4 5 6; do
+            ./gradlew assemble -Pnatives="$PWD/natives" && exit
+            sleep 20
+          done
+          exit 1
 
       # So anyone can check that the published files came from this build.
       - name: Hashes
@@ -107,22 +110,26 @@ jobs:
             build/libs/*.jar
             build/libs/SHA256SUMS.txt
 
+  # Which versions to play: all of them on Linux, one for every jar on macOS, and with Wayland those
+  # that can use it.
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      games: ${{ steps.list.outputs.games }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        run: echo "games=$(python3 tools/versions.py)" >> "$GITHUB_OUTPUT"
+
   game:
-    name: ${{ matrix.version }} on ${{ matrix.wayland && 'Wayland' || matrix.system }}
-    needs: build
-    runs-on: ${{ matrix.system }}
+    name: ${{ matrix.version }} on ${{ matrix.desktop }}
+    needs: [build, versions]
+    runs-on: ${{ matrix.desktop == 'macOS' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        system: [ubuntu-latest, macos-latest]
-        version: [fabric-1.20.1, fabric-26.4.1, forge-1.20.1, forge-26.4.1, neoforge-1.21.1, neoforge-26.4.1]
-        wayland: [false]
-        # Older games always use X11.
-        include:
-          - { system: ubuntu-latest, version: fabric-26.4.1, wayland: true }
-          - { system: ubuntu-latest, version: forge-26.4.1, wayland: true }
-          - { system: ubuntu-latest, version: neoforge-26.4.1, wayland: true }
+        include: ${{ fromJson(needs.versions.outputs.games) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -144,13 +151,6 @@ jobs:
           name: loadinggames
           path: jars
 
-      - uses: actions/cache@v6
-        with:
-          path: |
-            build/play/*
-            !build/play/games
-          key: play-${{ matrix.version }}-${{ runner.os }}-${{ hashFiles('tools/play.py') }}
-
       - name: Desktop without a screen
         if: runner.os == 'Linux'
         run: |
@@ -164,7 +164,7 @@ jobs:
           echo "DISPLAY=:9" >> "$GITHUB_ENV"
 
       - name: Wayland
-        if: matrix.wayland
+        if: matrix.desktop == 'Wayland'
         run: |
           sudo apt-get install -y sway grim libwayland-egl1 libwayland-cursor0 libdecor-0-0
           mkdir -m 700 "$RUNNER_TEMP/wayland"
@@ -190,9 +190,8 @@ jobs:
             name="JAVA_HOME_${major}_${arch}"
             export "JAVA_${major}=${!name}"
           done
-          rm -rf build/play/games
           python tools/play.py install ${{ matrix.version }}
-          python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar ${{ matrix.wayland && '--wayland' || '' }}
+          python tools/smoke.py ${{ matrix.version }} jars ${{ matrix.desktop == 'Wayland' && '--wayland' || '' }}
 
       - uses: actions/upload-artifact@v7
         if: always()

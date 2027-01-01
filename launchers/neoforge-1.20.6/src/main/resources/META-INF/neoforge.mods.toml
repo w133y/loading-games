@@ -1,0 +1,18 @@
+modLoader = "javafml"
+loaderVersion = "[3,)"
+license = "MIT"
+
+[[mods]]
+modId = "loadinggames"
+version = "${version}"
+displayName = "Loading Games"
+authors = "w1z4r_d"
+logoFile = "loadinggames.png"
+logoBlur = false
+description = "Minigames to play while Minecraft is loading: Ping Pong, Runner and Bricks."
+
+[[dependencies.loadinggames]]
+modId = "neoforge"
+type = "required"
+versionRange = "[20.6,21.9)"
+side = "CLIENT"

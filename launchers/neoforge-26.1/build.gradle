@@ -1,0 +1,23 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+apply from: rootProject.file('launchers/common/two-part-jar.gradle')
+
+addParts(sourceSets.early, 'early-neoforge', 'early-neoforge-1.21.9')
+addParts(sourceSets.main, 'mixin', 'window-early', 'mod-neoforge', 'game-26.1', 'resources-26.1')
+
+neoForge {
+    enable {
+        version = neoforge_version
+        disableRecompilation = true
+    }
+    addModdingDependenciesTo sourceSets.early
+}
+
+dependencies {
+    compileOnly "org.lwjgl:lwjgl-glfw:${lwjgl_version}@jar" // Minecraft has used it before 26.3.
+}

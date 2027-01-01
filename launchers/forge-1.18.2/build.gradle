@@ -1,0 +1,42 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.152'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Forge has no loading window of its own in these versions.
+apply from: rootProject.file('launchers/common/one-part-jar.gradle')
+
+addParts(sourceSets.main, 'mod-forge', 'metadata-forge', 'game-1.18.2', 'icon-1.18.2')
+
+legacyForge {
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        disableRecompilation = true
+    }
+}
+
+mixin {
+    add sourceSets.main, 'loadinggames.refmap.json'
+    config 'loadinggames.mixins.json'
+}
+
+jar {
+    manifest.attributes 'MixinConfigs': 'loadinggames.mixins.json'
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+processResources {
+    filesMatching('loadinggames.mixins.json') {
+        filter { it.replace('"required": false,', '"required": false, "refmap": "loadinggames.refmap.json",') }
+    }
+}
+
+// This version runs with the intermediate names of Forge.
+tasks.named('reobfJar') {
+    destinationDirectory = libs
+}

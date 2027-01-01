@@ -61,7 +61,7 @@ public abstract class EarlyWindowLauncher implements Launcher {
         }
     }
 
-    /** Newer versions of NeoForge show the loading screen of Minecraft after their own one. */
+    /** Newer versions show the loading screen of Minecraft after the one of the mod loader. */
     public static void setProgress(float value) {
         gameProgress = value;
     }
@@ -94,11 +94,12 @@ public abstract class EarlyWindowLauncher implements Launcher {
         if (failed()) {
             LoadingGames.loadingFailed();
         }
-        if (gameProgress >= 0) {
-            return new Progress(gameProgress, "", "");
-        }
         var bars = bars();
         watchOverlay(bars);
+        if (gameProgress >= 0) {
+            // Some versions of Forge have the bar for it, but do not move it.
+            return new Progress(gameProgress, overlaySeen ? OVERLAY_BAR + " " + Math.round(gameProgress * 100) + "%" : "", "");
+        }
         // The window draws the first two bars, each with its label.
         var value = bars.stream().filter(bar -> bar.steps() > 0).findFirst().map(Bar::progress).orElse(-1f);
         return new Progress(value,
