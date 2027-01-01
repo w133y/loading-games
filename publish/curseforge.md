@@ -15,17 +15,26 @@
 | License | MIT |
 | Source | <https://github.com/w133y/loading-games>, set after the project is created |
 
-## File
+## Files
+
+Seven jars, built by GitHub Actions, not local builds: their hashes must match the release.
+
+| File `loadinggames-1.1.0+…` | Display name | Game versions | Mod loaders | Java |
+|---|---|---|---|---|
+| `fabric-1.20.1.jar` | Loading Games 1.1.0 (Fabric 1.20.1 – 1.21.8) | 1.20.1 – 1.20.6, 1.21.1 – 1.21.8 | Fabric | 17, 21 |
+| `fabric-26.4.1.jar` | Loading Games 1.1.0 (Fabric 26.4) | 26.4.1 | Fabric | 25 |
+| `forge-1.20.1.jar` | Loading Games 1.1.0 (Forge 1.20.1) | 1.20.1 | Forge, NeoForge | 17 |
+| `forge-1.21.1.jar` | Loading Games 1.1.0 (Forge 1.21.1) | 1.21.1 | Forge | 21 |
+| `forge-26.4.1.jar` | Loading Games 1.1.0 (Forge 26.4) | 26.4.1 | Forge | 25 |
+| `neoforge-1.21.1.jar` | Loading Games 1.1.0 (NeoForge 1.21.1 – 1.21.5) | 1.21.1 – 1.21.5 | NeoForge | 21 |
+| `neoforge-26.4.1.jar` | Loading Games 1.1.0 (NeoForge 26.4) | 26.4.1 | NeoForge | 25 |
+
+The same for all of them:
 
 | Field | Value |
 |---|---|
-| File | `loadinggames-1.0.1+neoforge-1.21.1.jar` built by GitHub Actions, not a local build: its hash must match the release |
-| Display name | Loading Games 1.0.1 (NeoForge 1.21.1) |
 | Release type | Release |
 | Changelog | `changelog.md` |
-| Game version | 1.21.1 |
-| Mod loader | NeoForge |
-| Java | 21 |
 | Environment | Client |
 | Related projects | None |
 

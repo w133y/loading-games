@@ -2,7 +2,7 @@
 
 Big modpacks take minutes to load. Loading Games puts three small games on the loading screen, so there is something to do until the title screen appears.
 
-The games look like a part of the NeoForge loading window, in the same red or black. The loading text and the progress bar stay visible, and when the loading ends the games fade out together with it.
+The games look like a part of the loading window, in the same red or black. The loading text and the progress bar stay visible, and when the loading ends the games fade out together with it.
 
 ## The games
 
@@ -25,10 +25,20 @@ After the loading, a small icon at the bottom right of the title screen opens th
 
 ## Requirements
 
-- Minecraft 1.21.1 with NeoForge 21.1
-- Windows 10 or 11, 64-bit
+| Minecraft | NeoForge | Forge | Fabric |
+|---|---|---|---|
+| 1.20.1 | use the jar for Forge | `forge-1.20.1` | `fabric-1.20.1` |
+| 1.20.2 – 1.20.6 | – | – | `fabric-1.20.1` |
+| 1.21.1 | `neoforge-1.21.1` | `forge-1.21.1` | `fabric-1.20.1` |
+| 1.21.2 – 1.21.5 | `neoforge-1.21.1` | – | `fabric-1.20.1` |
+| 1.21.6 – 1.21.8 | – | – | `fabric-1.20.1` |
+| 26.4 | `neoforge-26.4.1` | `forge-26.4.1` | `fabric-26.4.1` |
 
-On Linux and macOS the mod does nothing, so a modpack with it still starts there. It is only for the client: servers do not need it.
+The names are the ends of the file names. Fabric API is not needed.
+
+The mod works on 64-bit Windows 10 and 11, on macOS, and on Linux with X11 or Wayland. On any other system it does nothing, so a modpack with it still starts there. It is only for the client: servers do not need it.
+
+NeoForge, and Forge before 26, open their loading window at once, so the games are there from the first second. With Fabric and Forge 26 they start together with the window of the game, a bit later.
 
 ## Does it slow the loading down?
 
@@ -45,11 +55,11 @@ Measured with a modpack of 79 mods on a Ryzen 7 5800H: with somebody playing the
 - Works together with Drippy Loading Screen.
 - You can use the mod in any modpack.
 
-## Why is there a DLL inside?
+## Why are there native libraries inside?
 
-Minecraft freezes its own window again and again while it loads, so a game drawn by Minecraft would freeze too. These games are written in Rust and run in a window and a thread of their own. The jar contains that library, `loadinggames.dll`. The mod unpacks it into the `loadinggames` folder of the game and loads it from there.
+Minecraft freezes its own window again and again while it loads, so a game drawn by Minecraft would freeze too. These games are written in Rust and run in a window and a thread of their own. The jar contains that library for every system: `loadinggames.dll`, `libloadinggames.so` and `libloadinggames.dylib`. The mod unpacks the one that fits into the `loadinggames` folder of the game and loads it from there.
 
-The library reads the mouse and the keyboard only while the games are the active window. It does not use the network, and the mod downloads nothing. The source code of both the mod and the library is open under the MIT license.
+The library reads the mouse and the keyboard only while the games are the active window. It does not use the network, and the mod downloads nothing. The source code of both the mod and the libraries is open under the MIT license.
 
 ---
 

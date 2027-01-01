@@ -1,6 +1,3 @@
-First release, for NeoForge 1.21.1 on Windows.
-
-- Three games on the loading screen: Ping Pong, Runner and Bricks
-- An icon on the title screen that opens them again
-- English and Ukrainian, other languages can be added in the config
-- Colors and pictures that modpack authors can replace
+- Works on Linux, with X11 and with Wayland, and on macOS
+- Forge and Fabric besides NeoForge
+- Minecraft 1.20.1 to 1.21.8 and 26.4, see the table in the description

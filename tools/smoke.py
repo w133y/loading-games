@@ -1,6 +1,6 @@
 """Starts the game with the mod and tells whether the minigame works.
 
-    python tools/smoke.py fabric-1.20.1 build/libs/loadinggames-1.0.1+fabric-1.20.1.jar
+    python tools/smoke.py fabric-1.20.1 build/libs/loadinggames-1.1.0+fabric-1.20.1.jar
 
 The version has to be installed with tools/play.py. At first the minigame plays itself. On Linux and
 macOS the game is then started once more and gets real key presses and clicks, also on the icon of

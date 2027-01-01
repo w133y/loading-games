@@ -1,7 +1,7 @@
 """Compares the load time with and without the mod.
 
     python tools/play.py install forge-1.20.1
-    python tools/bench.py forge-1.20.1 build/libs/loadinggames-1.0.1+forge-1.20.1.jar
+    python tools/bench.py forge-1.20.1 build/libs/loadinggames-1.1.0+forge-1.20.1.jar
 
 Runs alternate, the first two are thrown away. While the mod is installed the minigame plays itself
 for the whole loading time, which is the worst case for the load time. With --pack the game gets the

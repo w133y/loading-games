@@ -21,7 +21,13 @@ The games stay smooth while the game itself is frozen, because they run in a win
 
 The names are the ends of the file names. A jar is named after the oldest version that it works with. Fabric API is not needed.
 
-The mod runs on 64-bit Windows 10 and 11. On any other system it does nothing. It is only for the client: servers do not need it.
+| System | Processor | |
+|---|---|---|
+| Windows 10 and 11 | 64-bit Intel and AMD | |
+| macOS | Apple and Intel | |
+| Linux | 64-bit Intel, AMD and ARM | X11 and Wayland, glibc 2.28 or newer |
+
+On any other system the mod does nothing. It is only for the client: servers do not need it.
 
 NeoForge, and Forge before 26, open their loading window at once, so the games are there from the first second. With Fabric and Forge 26 there is no window until the mods are initialized, and the games start together with the window of the game.
 
@@ -94,13 +100,13 @@ Measured with a modpack of 79 mods on a Ryzen 7 5800H:
 
 Without other mods, and with somebody playing the whole time, the loading takes 0.3 to 0.7 s longer, depending on the version and the mod loader.
 
-## Why is there a DLL inside?
+## Why are there native libraries inside?
 
-Java can not draw a smooth game while Minecraft keeps it busy, so the games are written in Rust. The jar contains `loadinggames.dll`. The mod unpacks it into `loadinggames/cache` in the game folder and loads it from there.
+Java can not draw a smooth game while Minecraft keeps it busy, so the games are written in Rust. The jar contains a library for every system: `loadinggames.dll`, `libloadinggames.so` and `libloadinggames.dylib`. The mod unpacks the one that fits into `loadinggames/cache` in the game folder and loads it from there.
 
-The library opens one window over the game and reads the mouse and the keyboard only while that window is active. It does not use the network. Next to it in the `loadinggames` folder are your records, `scores.json`, and a short log, `latest.log`.
+The library puts the games over the window of Minecraft and reads the mouse and the keyboard only while they are active. It does not use the network. Next to it in the `loadinggames` folder are your records, `scores.json`, and a short log, `latest.log`.
 
-The library is not signed, so an antivirus may be suspicious of it. The source code is in `games/native`, and every release is built from it by GitHub Actions. The hashes next to the release show that the files are the same.
+The libraries are not signed, so an antivirus may be suspicious of them. The source code is in `games/native`, and every release is built from it by GitHub Actions. The hashes next to the release show that the files are the same.
 
 ## Building
 
