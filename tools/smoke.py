@@ -255,11 +255,14 @@ def press(run, desktop):
     while run.loading():
         desktop.key("space")
         presses += 1
-        time.sleep(0.5)
+        # Often enough that one comes while the title screen is already there behind the panel.
+        time.sleep(0.5 if presses < 4 else 0.1)
         if presses == 4:
             run.picture("keys")
     if not run.check_end():
         return
+    # Nobody stops in time. This one is for the game and must not press a button of its title screen.
+    desktop.key("space")
     inputs = int(re.search(r"(\d+) inputs", run.read_log())[1])
     run.check(f"only {inputs} of {presses + 1} keys have come", inputs > presses // 2)
 
