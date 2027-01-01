@@ -1,70 +1,85 @@
+<div align="center">
+
+<img src="publish/icon.png" width="112" alt="Loading Games">
+
 # Loading Games
 
-Three small games to play while Minecraft is loading. They open on top of the loading window, look like a part of it, and disappear together with it.
+### Small games to play while Minecraft is loading
 
-- **Ping Pong** against the computer
-- **Runner**: a small zombie on a chicken that can flip gravity
-- **Bricks**: a wall that never ends
+**Ping Pong, Runner and Bricks open right over the loading window and fade away when the loading is done.**
 
-The games stay smooth while the game itself is frozen, because they run in a window and a thread of their own.
+![Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fw133y%2Floading-games%2Fmain%2Fgradle.properties&search=mod_version%3D(%5B%5Cd.%5D%2B)&replace=%241&style=for-the-badge&label=version&color=EF323D)
+![NeoForge, Forge, Fabric](https://img.shields.io/badge/NeoForge%20%7C%20Forge%20%7C%20Fabric-8A8A8A?style=for-the-badge)
+![Windows, Linux, macOS](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-8A8A8A?style=for-the-badge)
+[![MIT](https://img.shields.io/badge/MIT-4C9A2A?style=for-the-badge)](LICENSE)
 
-## Requirements
+[Games](#games) • [Install](#install) • [Controls](#controls) • [Settings](#settings) • [Modpacks](#for-modpack-authors) • [FAQ](#faq) • [For developers](#for-developers)
 
-| Minecraft | NeoForge | Forge | Fabric |
-|---|---|---|---|
-| 1.20.1 | use the jar for Forge | `forge-1.20.1` | `fabric-1.20.1` |
-| 1.20.2 – 1.20.6 | – | – | `fabric-1.20.1` |
-| 1.21.1 | `neoforge-1.21.1` | `forge-1.21.1` | `fabric-1.20.1` |
-| 1.21.2 – 1.21.5 | `neoforge-1.21.1` | – | `fabric-1.20.1` |
-| 1.21.6 – 1.21.8 | – | – | `fabric-1.20.1` |
-| 26.4 | `neoforge-26.4.1` | `forge-26.4.1` | `fabric-26.4.1` |
+<img src="publish/clip.gif" width="720" alt="The games over the loading window">
 
-The names are the ends of the file names. A jar is named after the oldest version that it works with. Fabric API is not needed.
+</div>
 
-| System | Processor | |
-|---|---|---|
-| Windows 10 and 11 | 64-bit Intel and AMD | |
-| macOS | Apple and Intel | |
-| Linux | 64-bit Intel, AMD and ARM | X11 and Wayland, glibc 2.28 or newer |
+## Games
 
-On any other system the mod does nothing. It is only for the client: servers do not need it.
+| Ping Pong | Runner | Bricks |
+|:---:|:---:|:---:|
+| ![Ping Pong](publish/ping-pong.gif) | ![Runner](publish/runner.gif) | ![Bricks](publish/bricks.gif) |
+| against the computer | a baby zombie on a chicken that can flip gravity | a wall that never ends |
 
-NeoForge, and Forge before 26, open their loading window at once, so the games are there from the first second. With Fabric and Forge 26 there is no window until the mods are initialized, and the games start together with the window of the game.
+The longer you play, the faster they get. Best scores are saved.
 
-## Installation
+## Install
 
-Put the jar into the `mods` folder. There is nothing else to set up.
+Put the jar for your version into the `mods` folder. That's all.
+
+| | Minecraft |
+|---|---|
+| NeoForge | 1.20.1 (take the Forge file), 1.21.1 – 1.21.5, 26.4.1 |
+| Forge | 1.20.1, 1.21.1, 26.4.1 |
+| Fabric | 1.20.1 – 1.20.6, 1.21.1 – 1.21.8, 26.4.1 |
+
+A file is named after the oldest version it works with. Servers don't need the mod, and Fabric API isn't needed either.
+
+It runs on 64-bit Windows, on macOS and on 64-bit Linux, both Intel and ARM (glibc 2.28 or newer, X11 or Wayland). On Fabric and Forge 26.4.1 the games show up a bit later, because there is no window to draw on before that.
 
 ## Controls
 
-| Action | Keys |
+| | |
 |---|---|
-| Start, flip gravity, play again | Click or `Space` |
-| Move the paddle | Mouse, `W` / `S` or the arrows |
-| Next game | Button at the bottom right or `Tab` |
-| Close | `Esc` |
+| Click or `Space` | start, flip gravity, play again |
+| Mouse, `W` / `S` or the arrows | move the paddle |
+| `Tab` | next game |
+| `Esc` | close |
 
-After the loading, a small icon at the bottom right of the title screen opens the games again. An unfinished run waits there, paused.
+To keep playing after the loading, click the small icon in the corner of the title screen. Your unfinished game waits there.
 
 ## Settings
 
-`config/loadinggames.toml` appears after the first start. Delete a line to get its default value back.
+They are in `config/loadinggames.toml` after the first start.
 
-| Setting | Default | Meaning |
+<details>
+<summary>All settings</summary>
+
+| Setting | Default | |
 |---|---|---|
-| `enabled` | `true` | Switches the whole mod off |
-| `language` | `"en"` | The section of this file with the words of the mod |
-| `default_game` | `"ping_pong"` | Which game opens first |
-| `games` | all three | Which games can be chosen, in this order |
-| `max_fps` | `60` | 15 to 60. The speed of the games does not depend on it |
-| `effects` | `true` | Flying squares, shaking and other small animations |
-| `title_screen_icon` | `true` | The icon on the title screen |
-| `background` | `true` | With `false` only the game itself is drawn over the loading screen |
-| `color_scheme` | `"auto"` | `"red"` or `"black"` to ignore the loading screen |
+| `enabled` | `true` | turns the whole mod off |
+| `language` | `"en"` | `"uk"` is included too |
+| `default_game` | `"ping_pong"` | the game that opens first |
+| `games` | all three | which games there are and in which order |
+| `max_fps` | `60` | 15 to 60, the speed of the games stays the same |
+| `effects` | `true` | flying squares, shaking and other small animations |
+| `title_screen_icon` | `true` | the icon on the title screen |
+| `background` | `true` | with `false` only the game is drawn over the loading screen |
+| `color_scheme` | `"auto"` | `"red"` or `"black"` |
 
-### Another language
+Delete a line to get its default back.
 
-All words of the mod are at the end of the same file. Copy a section, give it another name, translate it, and set `language` to that name:
+</details>
+
+<details>
+<summary>Your own language</summary>
+
+All words of the mod are at the end of the same file. Copy a section, rename it, translate it and set `language` to its name. Latin and Cyrillic letters work.
 
 ```toml
 language = "de"
@@ -76,55 +91,47 @@ bricks = "Ziegel"
 minigames = "Minispiele"
 ```
 
-English and Ukrainian are included. Latin and Cyrillic letters are supported.
+</details>
 
 ## For modpack authors
 
-Files in `config/loadinggames/theme/` change the look. All of them are optional.
+Put these files into `config/loadinggames/theme/` to change the look. You don't need all of them.
 
-- `theme.json` sets the colors: `{"background": "#1E2A4A", "foreground": "#FFE9B0"}`. The two tones between them are mixed automatically, or set them as `muted` and `faint`.
-- `runner_1.png` and `runner_2.png`, 16×22 pixels: two frames of the character in Runner. One is enough.
+- `theme.json` for the colors: `{"background": "#1E2A4A", "foreground": "#FFE9B0"}`. The two tones in between are mixed from them, or set your own as `muted` and `faint`.
+- `runner_1.png` and `runner_2.png`, 16×22 pixels: the character in Runner. One is enough.
 - `diamond.png`, 12×13 pixels.
 
-Resource packs can not be used for this: they are not loaded yet. If a file can not be used, `loadinggames/latest.log` tells why.
+Resource packs aren't loaded that early, so they can't do it. If a file doesn't work, `loadinggames/latest.log` says why.
 
-The mod works together with Drippy Loading Screen and its early loading module. For a loading screen with a picture of your own, `background = false` keeps it visible.
+The mod works with Drippy Loading Screen and its early loading module. If you have a picture on the loading screen, `background = false` keeps it visible.
 
-## Does it slow the loading down?
+## FAQ
 
-Measured with a modpack of 79 mods on a Ryzen 7 5800H:
+**Does it make loading slower?**
+A little, if you play. A pack with 79 mods took 72.8 seconds to load instead of 70.5 on a Ryzen 7 5800H. With the games open and nobody playing there was no difference.
 
-- With the panel open and nobody playing there was no difference.
-- With somebody playing the whole time the loading took 72.8 s instead of 70.5 s.
-- The games used 1.2 to 1.6% of one processor core.
+**Why is there a .dll inside?**
+Minecraft's window keeps freezing while it loads, and the games would freeze with it. So they run on their own, in a small library written in Rust: `.dll` for Windows, `.so` for Linux, `.dylib` for macOS. The mod unpacks it into the `loadinggames` folder, where your scores are too. It doesn't go online.
 
-Without other mods, and with somebody playing the whole time, the loading takes 0.3 to 0.7 s longer, depending on the version and the mod loader.
+**My antivirus doesn't like it.**
+The libraries aren't signed, so that can happen. Their code is in [`games/native`](games/native), and GitHub builds every published file from it.
 
-## Why are there native libraries inside?
+## For developers
 
-Java can not draw a smooth game while Minecraft keeps it busy, so the games are written in Rust. The jar contains a library for every system: `loadinggames.dll`, `libloadinggames.so` and `libloadinggames.dylib`. The mod unpacks the one that fits into `loadinggames/cache` in the game folder and loads it from there.
-
-The library puts the games over the window of Minecraft and reads the mouse and the keyboard only while they are active. It does not use the network. Next to it in the `loadinggames` folder are your records, `scores.json`, and a short log, `latest.log`.
-
-The libraries are not signed, so an antivirus may be suspicious of them. The source code is in `games/native`, and every release is built from it by GitHub Actions.
-
-## Building
-
-Needed: JDK 25 for Gradle itself, JDK 17 and 21 for the older versions of Minecraft, and Rust. On Windows Rust needs the MSVC toolchain.
+You need JDK 17, 21 and 25 and Rust (on Windows with the MSVC toolchain).
 
 ```
 ./gradlew assemble
 ```
 
-The jars appear in `build/libs`. Each contains the library for the system that it was built on; the jars of a release contain all of them.
+The jars land in `build/libs`. A jar you build yourself has the library only for your system.
 
-- `games/` holds the games. It knows nothing about Minecraft versions and mod loaders.
-- `launchers/` holds one small module for every version and mod loader. It tells the games when to start, how far the loading is and where there is room on the screen. To support another version, implement `Launcher` in a new folder there. What several of them need is in `launchers/common`.
-
-`tools/play.py` installs any of the supported versions into `build/play` and starts it with the mod, `tools/smoke.py` lets the mod play by itself and tells whether it worked, and `tools/bench.py` compares the load time with and without the mod.
+- `games/`: the games. They know nothing about Minecraft.
+- `launchers/`: a small module for every version and mod loader. It starts the games and tells them how far the loading is. For a new version, add a folder there with its own `Launcher`.
+- `tools/`: `play.py` installs a version and starts it with the mod, `smoke.py` checks that the games work in it, `bench.py` measures the loading time.
 
 ## License
 
-[MIT](LICENSE). The font is [Monocraft](https://github.com/IdreesInc/Monocraft) under the SIL Open Font License. The licenses of all libraries are in [licenses](licenses).
+[MIT](LICENSE). The font is [Monocraft](https://github.com/IdreesInc/Monocraft) under the SIL Open Font License. Licenses of the libraries are in [licenses](licenses).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
