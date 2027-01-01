@@ -143,6 +143,14 @@ impl Shell {
         with!(&mut self.system, shell => shell.take_keyboard())
     }
 
+    /// Before the panel opens after a click.
+    pub fn wait_for_release(&self) {
+        // Wayland sends the release to where the press was.
+        if let System::X11(shell) = &self.system {
+            shell.wait_for_release();
+        }
+    }
+
     /// Gives the keyboard back to the game, if the panel has it.
     pub fn return_keyboard(&mut self) {
         with!(&mut self.system, shell => shell.return_keyboard())

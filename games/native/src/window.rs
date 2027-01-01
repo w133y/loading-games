@@ -467,6 +467,7 @@ fn message_loop(
                 // There are buttons below the panel, a game between them could not be played.
                 window.shell.bring_background();
                 window.set_opacity(0.0);
+                window.shell.wait_for_release();
                 // The game may have replaced its window while the panel was hidden.
                 let game = wait_for_game(link, REOPEN);
                 if !game.is_some_and(|game| window.open(game)) {

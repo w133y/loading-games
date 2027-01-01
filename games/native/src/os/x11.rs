@@ -4,7 +4,7 @@
 
 use std::os::fd::AsFd;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::errors::ReplyOrIdError;
@@ -22,6 +22,9 @@ use crate::canvas::Canvas;
 use crate::glass::{Glass, NOTHING};
 use crate::panel::{HEIGHT, WIDTH};
 use crate::window::Layout;
+
+/// How long the panel waits until the mouse button is released.
+const HOLDING: Duration = Duration::from_secs(2);
 
 /// Physical keys, so WASD works with any keyboard layout.
 const CODE_W: u8 = 25;
@@ -360,6 +363,16 @@ impl Shell {
         // dragging the window.
         if active == self.game && came_from_elsewhere && !self.is_dragging() {
             self.take_keyboard();
+        }
+    }
+
+    /// The icon is pressed, and the game has to see its release. SDL gives up the mouse together
+    /// with the keyboard, so a panel under the mouse would get it instead. The game would then
+    /// believe that the button is still down and miss the next click.
+    pub fn wait_for_release(&self) {
+        let start = Instant::now();
+        while self.is_dragging() && start.elapsed() < HOLDING {
+            std::thread::sleep(Duration::from_millis(5));
         }
     }
 

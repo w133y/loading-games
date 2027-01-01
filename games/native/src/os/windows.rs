@@ -352,6 +352,9 @@ impl Shell {
         unsafe { SetForegroundWindow(self.hwnd) };
     }
 
+    /// The game sees the release of the mouse button wherever it happens.
+    pub fn wait_for_release(&self) {}
+
     /// Gives the keyboard back to the game, if the panel has it.
     pub fn return_keyboard(&self) {
         unsafe {

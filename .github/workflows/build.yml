@@ -178,9 +178,8 @@ jobs:
           cat "$RUNNER_TEMP/sway.log"
           grep -E "^(WAYLAND_DISPLAY|SWAYSOCK|XDG_RUNTIME_DIR)=" "$RUNNER_TEMP/wayland/environment" | tee -a "$GITHUB_ENV"
 
-      - name: Keys and clicks for the game
-        if: runner.os == 'macOS'
-        run: pip install pyobjc-framework-Quartz
+      - name: Pictures, keys and clicks
+        run: pip install pillow ${{ runner.os == 'macOS' && 'pyobjc-framework-Quartz' || '' }}
 
       - name: Play
         run: |

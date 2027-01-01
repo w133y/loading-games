@@ -7,7 +7,8 @@ macOS the game is then started once more and gets real key presses and clicks, a
 the title screen, so nobody should use the computer meanwhile. Pictures of the screen and the logs
 are put together into one page in build/smoke.
 
-Linux needs xdotool, xprop, wmctrl and ImageMagick, macOS needs the Python package pyobjc-framework-Quartz.
+Both need the Python package pillow. Linux also needs xdotool, xprop, wmctrl and ImageMagick, macOS
+needs the Python package pyobjc-framework-Quartz.
 With --wayland the game uses a Wayland compositor, sway, whose screen is a window of an X server. That
 needs grim too.
 """
@@ -30,6 +31,8 @@ SYSTEM = platform.system()
 LIMIT = 240
 # From the right bottom corner of the window.
 ICON = (24, 64)
+# Of the panel.
+BACKGROUND = (0xEF, 0x32, 0x3D)
 OPTIONS = {
     "version": "3465",
     "onboardAccessibility": "false",
@@ -56,14 +59,14 @@ class Linux:
     def key(self, name):
         subprocess.run(["xdotool", "key", self.KEYS[name]], check=True)
 
-    def click_icon(self, _process):
+    def click_icon(self, _process, hold=0.5):
         window = self.window()
         command = ["xdotool", "getwindowgeometry", "--shell", window]
         answer = subprocess.run(command, check=True, capture_output=True, text=True).stdout
         size = dict(line.split("=") for line in answer.splitlines())
         # Inside of the window: xdotool is wrong about its place when it has a frame.
         place = ["--window", window, str(int(size["WIDTH"]) - ICON[0]), str(int(size["HEIGHT"]) - ICON[1])]
-        click = ["sleep", "0.3", "mousedown", "1", "sleep", "0.5", "mouseup", "1"]
+        click = ["sleep", "0.3", "mousedown", "1", "sleep", str(hold), "mouseup", "1"]
         subprocess.run(["xdotool", "mousemove", *place, *click], check=True)
 
     def quit(self):
@@ -106,13 +109,13 @@ class Mac:
         x, y, width, height = self.window(process)
         self.click(x + width // 2, y + height // 2)
 
-    def click_icon(self, process):
+    def click_icon(self, process, hold=0.5):
         x, y, width, height = self.window(process)
-        self.click(x + width - ICON[0], y + height - ICON[1])
+        self.click(x + width - ICON[0], y + height - ICON[1], hold)
 
-    def click(self, x, y):
+    def click(self, x, y, hold=0.06):
         q = self.quartz
-        for kind, wait in ((q.kCGEventMouseMoved, 0.3), (q.kCGEventLeftMouseDown, 0.06), (q.kCGEventLeftMouseUp, 0)):
+        for kind, wait in ((q.kCGEventMouseMoved, 0.3), (q.kCGEventLeftMouseDown, hold), (q.kCGEventLeftMouseUp, 0)):
             self.post(q.CGEventCreateMouseEvent(None, kind, (x, y), q.kCGMouseButtonLeft), wait)
 
     def window(self, process):
@@ -191,6 +194,21 @@ class Run:
             file = self.pictures / f"{self.name} {time.time() - self.start:05.1f} {name}.png"
             subprocess.run([*self.camera, str(file)], check=False, timeout=20)
 
+    def check_picture(self, name, shows_panel):
+        """The log does not tell whether the panel can really be seen."""
+        self.picture(name)
+        if not self.camera:
+            return
+        from PIL import Image
+
+        file = max(self.pictures.glob(f"{self.name} *{name}.png"))
+        pixels = list(Image.open(file).convert("RGB").resize((320, 180), Image.Resampling.NEAREST).getdata())
+        # Every screen has its own idea of colors.
+        near = sum(all(abs(a - b) < 40 for a, b in zip(pixel, BACKGROUND)) for pixel in pixels)
+        share = near / len(pixels)
+        print(f"{self.name}, {name}: {share:.1%} of the screen look like the panel")
+        self.check(f"{name}: the panel {'can not' if shows_panel else 'can still'} be seen", (share > 0.06) == shows_panel)
+
     def check(self, what, good):
         if not good:
             self.problems.append(f"{self.name}: {what}")
@@ -246,14 +264,15 @@ def press(run, desktop):
         return line in run.read_log().splitlines()[-1]
 
     time.sleep(6)
-    desktop.click_icon(run.game.pid)
+    # Shorter than any person can, like from a touchpad.
+    desktop.click_icon(run.game.pid, hold=0.01)
     run.check("the icon does not open the panel", last("Opened from the title screen"))
-    run.picture("icon")
+    run.check_picture("icon", True)
     desktop.key("space")
     time.sleep(0.5)
     desktop.key("escape")
     run.check("Esc does not close the panel", last("closed by the player"))
-    run.picture("closed")
+    run.check_picture("closed", False)
     if not run.covers_icon:
         desktop.click_icon(run.game.pid)
         run.check("the icon does not open the panel again", last("Opened from the title screen"))
@@ -264,7 +283,7 @@ def press(run, desktop):
     # The panel must not disturb the end of the game.
     desktop.click_icon(run.game.pid)
     run.check("the icon does not open the panel before the end", last("Opened from the title screen"))
-    run.picture("before the end")
+    run.check_picture("before the end", True)
     desktop.quit()
     run.check("the game has not closed well", run.game.wait(timeout=30) == 0)
 

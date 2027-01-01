@@ -751,44 +751,58 @@ impl Shell {
                 .map(|buffers| (factor, buffers));
         }
         let Some((_, pictures)) = &mut self.pictures else { return };
+
+        let (density, Layout { x, y, .. }) = (self.state.density, *layout);
+        let units = |pixels: i32| (pixels as f64 / density).round() as i32;
+        // Nothing when there is no room for the part.
+        let in_units = |[left, top, right, bottom]: [i32; 4]| {
+            let [left, right] = [left, right].map(|pixels| units(x + pixels));
+            let [top, bottom] = [top, bottom].map(|pixels| units(y + pixels));
+            (left < right && top < bottom).then_some([left, top, right, bottom])
+        };
+        let (left, top) = (layout.picture_x, layout.picture_y);
+        let (right, bottom) = (left + WIDTH * layout.scale, top + HEIGHT * layout.scale);
+        let Some(place) = in_units([left, top, right, bottom]) else { return };
         // The compositor is slower than the panel. It gets the next picture.
         let Some((buffer, target)) = pictures.take() else { return };
         let strength = (self.opacity * 256.0) as u32;
         let opaque = if self.glass.is_none() { 0xFF000000 } else { 0 };
         enlarge(pixels, target, factor, |pixel| fade(pixel | opaque, strength));
 
-        let (density, Layout { x, y, .. }) = (self.state.density, *layout);
-        let units = |pixels: i32| (pixels as f64 / density).round() as i32;
         let show = |part: &Part, buffer: &wl_buffer::WlBuffer, place: [i32; 4]| {
             let [left, top, right, bottom] = place;
-            let [left, right] = [left, right].map(|pixels| units(x + pixels));
-            let [top, bottom] = [top, bottom].map(|pixels| units(y + pixels));
-            let is_empty = left >= right || top >= bottom;
-            if !is_empty {
-                part.role.set_position(left, top);
-                part.view.set_destination(right - left, bottom - top);
-            }
-            part.surface.attach((!is_empty).then_some(buffer), 0, 0);
+            part.role.set_position(left, top);
+            part.view.set_destination(right - left, bottom - top);
+            part.surface.attach(Some(buffer), 0, 0);
             part.surface.damage_buffer(0, 0, i32::MAX, i32::MAX);
             part.surface.commit();
         };
-        let (left, top) = (layout.picture_x, layout.picture_y);
-        let (right, bottom) = (left + WIDTH * layout.scale, top + HEIGHT * layout.scale);
-        show(&panel.picture, buffer, [left, top, right, bottom]);
+        show(&panel.picture, buffer, place);
 
         if std::mem::take(&mut self.repaint) {
-            // Nothing, but the other parts need something to lie on.
-            let sides = panel.sides.iter().zip(around(layout));
             let color = if self.glass.is_none() { fade(background | opaque, strength) } else { 0 };
-            for (part, place) in sides {
-                if let Some((buffer, pixel)) = self.colors.take() {
-                    pixel[0] = color;
-                    show(part, buffer, place);
+            for (part, place) in panel.sides.iter().zip(around(layout)) {
+                let Some(place) = in_units(place) else {
+                    part.surface.attach(None, 0, 0);
+                    part.surface.commit();
+                    continue;
+                };
+                // The compositor only gives back what it has got, so nothing is taken in vain.
+                match self.colors.take() {
+                    Some((buffer, pixel)) => {
+                        pixel[0] = color;
+                        show(part, buffer, place);
+                    }
+                    None => self.repaint = true,
                 }
             }
-            if let Some((buffer, pixel)) = self.colors.take() {
-                pixel[0] = 0;
-                panel.target.holder.surface.attach(Some(buffer), 0, 0);
+            // It can not be seen, but the other parts need something to lie on.
+            match self.colors.take() {
+                Some((buffer, pixel)) => {
+                    pixel[0] = 0;
+                    panel.target.holder.surface.attach(Some(buffer), 0, 0);
+                }
+                None => self.repaint = true,
             }
         }
         panel.target.holder.surface.commit();
