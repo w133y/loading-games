@@ -264,7 +264,9 @@ def press(run, desktop):
     # Nobody stops in time. This one is for the game and must not press a button of its title screen.
     desktop.key("space")
     inputs = int(re.search(r"(\d+) inputs", run.read_log())[1])
-    run.check(f"only {inputs} of {presses + 1} keys have come", inputs > presses // 2)
+    # Fewer means that the game had the keyboard for a while.
+    run.check(f"only {inputs} of {presses + 1} keys have come", inputs > presses * 3 // 4)
+    print(f"{inputs} of {presses + 1} keys", flush=True)
 
     def last(line):
         """True when the log ends with this line."""

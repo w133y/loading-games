@@ -33,8 +33,11 @@ final class Game {
         if (USES_SDL) {
             SDLHints.SDL_SetHint(SDLHints.SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, minimize ? "auto" : "0");
         } else {
-            GLFW.glfwSetWindowAttrib(
-                    window.handle(), GLFW.GLFW_AUTO_ICONIFY, minimize ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
+            var flag = minimize ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE;
+            GLFW.glfwSetWindowAttrib(window.handle(), GLFW.GLFW_AUTO_ICONIFY, flag);
+            // 26.2 also shows the window that the mod loader has opened long ago, and would take the
+            // keyboard from the panel with that.
+            GLFW.glfwSetWindowAttrib(window.handle(), GLFW.GLFW_FOCUS_ON_SHOW, flag);
         }
     }
 

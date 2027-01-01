@@ -32,6 +32,7 @@ public final class LoadingGamesClient {
      */
     public static boolean windowConstructed(Window constructed) {
         window = constructed;
+        keepOnScreen(LoadingGames.isOpen());
         return !Game.SHOWS_WINDOW_LATER;
     }
 
