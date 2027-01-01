@@ -13,6 +13,8 @@
 ![Windows, Linux, macOS](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-8A8A8A?style=for-the-badge)
 [![MIT](https://img.shields.io/badge/MIT-4C9A2A?style=for-the-badge)](LICENSE)
 
+[![Download on CurseForge](https://img.shields.io/badge/Download%20on%20CurseForge-F16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/loading-games)
+
 [Games](#games) • [Install](#install) • [Controls](#controls) • [Settings](#settings) • [Modpacks](#for-modpack-authors) • [FAQ](#faq) • [For developers](#for-developers)
 
 <img src="publish/clip.gif" width="720" alt="The games over the loading window">
@@ -30,7 +32,7 @@ The longer you play, the faster they get. Best scores are saved.
 
 ## Install
 
-Put the jar for your version into the `mods` folder. That's all.
+Download the jar for your version from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/loading-games) and put it into the `mods` folder. That's all.
 
 | | Minecraft |
 |---|---|
