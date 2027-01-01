@@ -153,7 +153,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb openbox picom xdotool wmctrl imagemagick libgl1-mesa-dri libegl1 libxkbcommon0
+          sudo apt-get install -y xvfb openbox picom xdotool x11-utils wmctrl imagemagick libgl1-mesa-dri libegl1 libxkbcommon0
           Xvfb :9 -screen 0 1600x900x24 &
           sleep 2
           DISPLAY=:9 openbox &
@@ -164,7 +164,7 @@ jobs:
       - name: Wayland
         if: matrix.wayland
         run: |
-          sudo apt-get install -y sway libwayland-egl1 libwayland-cursor0 libdecor-0-0
+          sudo apt-get install -y sway grim libwayland-egl1 libwayland-cursor0 libdecor-0-0
           mkdir -m 700 "$RUNNER_TEMP/wayland"
           cat > "$RUNNER_TEMP/sway" <<END
           output * resolution 1280x720

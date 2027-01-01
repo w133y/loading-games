@@ -7,8 +7,9 @@ macOS the game is then started once more and gets real key presses and clicks, a
 the title screen, so nobody should use the computer meanwhile. Pictures of the screen and the logs
 are put together into one page in build/smoke.
 
-Linux needs xdotool, wmctrl and ImageMagick, macOS needs the Python package pyobjc-framework-Quartz.
-With --wayland the game uses a Wayland compositor whose screen is a window of an X server.
+Linux needs xdotool, xprop, wmctrl and ImageMagick, macOS needs the Python package pyobjc-framework-Quartz.
+With --wayland the game uses a Wayland compositor, sway, whose screen is a window of an X server. That
+needs grim too.
 """
 
 import argparse
@@ -45,8 +46,9 @@ class Linux:
     KEYS = {"space": "space", "tab": "Tab", "escape": "Escape"}
 
     def window(self):
-        windows = subprocess.run(["wmctrl", "-l"], check=True, capture_output=True, text=True).stdout
-        return windows.split()[0]
+        command = ["xprop", "-root", "_NET_CLIENT_LIST"]
+        answer = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+        return re.search(r"0x\w+", answer)[0]
 
     def activate(self, _process):
         """The window manager has done it."""
@@ -61,7 +63,8 @@ class Linux:
         size = dict(line.split("=") for line in answer.splitlines())
         # Inside of the window: xdotool is wrong about its place when it has a frame.
         place = ["--window", window, str(int(size["WIDTH"]) - ICON[0]), str(int(size["HEIGHT"]) - ICON[1])]
-        subprocess.run(["xdotool", "mousemove", *place, "sleep", "0.3", "click", "1"], check=True)
+        click = ["sleep", "0.3", "mousedown", "1", "sleep", "0.5", "mouseup", "1"]
+        subprocess.run(["xdotool", "mousemove", *place, *click], check=True)
 
     def quit(self):
         """Closes the window the usual way."""
@@ -120,10 +123,12 @@ class Mac:
         return tuple(int(place[name]) for name in ("X", "Y", "Width", "Height"))
 
 
-def take_picture(file):
-    command = {"Linux": ["import", "-window", "root"], "Darwin": ["screencapture", "-x"]}.get(SYSTEM)
-    if command:
-        subprocess.run([*command, str(file)], check=False, timeout=20)
+# What takes a picture of the whole screen. Nobody needs one of a computer that is in use.
+CAMERAS = {
+    "Linux": ("import", "-window", "root"),
+    "Wayland": ("grim",),
+    "Darwin": ("screencapture", "-x"),
+}
 
 
 def test_environment(pictures, wayland):
@@ -148,7 +153,10 @@ class Run:
     def __init__(self, args, name, pictures, environment):
         self.name = name
         self.pictures = pictures
+        self.camera = CAMERAS.get("Wayland" if args.wayland else SYSTEM)
         self.problems = []
+        # Without a loading window of the mod loader the panel takes the whole window.
+        self.covers_icon = args.name.startswith("fabric") or args.name == "forge-26.4.1"
         self.folder = play.HOME / "games" / args.name
         self.folder.mkdir(parents=True, exist_ok=True)
         options = "".join(f"{key}:{value}\n" for key, value in OPTIONS.items())
@@ -179,7 +187,9 @@ class Run:
         return self.log_file.read_text(encoding="utf-8") if self.log_file.exists() else ""
 
     def picture(self, name=""):
-        take_picture(self.pictures / f"{self.name} {time.time() - self.start:05.1f} {name}.png")
+        if self.camera:
+            file = self.pictures / f"{self.name} {time.time() - self.start:05.1f} {name}.png"
+            subprocess.run([*self.camera, str(file)], check=False, timeout=20)
 
     def check(self, what, good):
         if not good:
@@ -230,36 +240,42 @@ def press(run, desktop):
     inputs = int(re.search(r"(\d+) inputs", run.read_log())[1])
     run.check(f"only {inputs} of {presses + 1} keys have come", inputs > presses // 2)
 
+    def last(line):
+        """True when the log ends with this line."""
+        time.sleep(1)
+        return line in run.read_log().splitlines()[-1]
+
     time.sleep(6)
     desktop.click_icon(run.game.pid)
-    time.sleep(1)
+    run.check("the icon does not open the panel", last("Opened from the title screen"))
     run.picture("icon")
     desktop.key("space")
     time.sleep(0.5)
     desktop.key("escape")
-    time.sleep(1)
-    run.check("Esc does not close the panel", "closed by the player" in run.read_log())
-    desktop.click_icon(run.game.pid)
-    time.sleep(1)
-    desktop.click_icon(run.game.pid)
-    time.sleep(1)
-    run.check("the icon does not close the panel", "closed from the title screen" in run.read_log())
+    run.check("Esc does not close the panel", last("closed by the player"))
     run.picture("closed")
+    if not run.covers_icon:
+        desktop.click_icon(run.game.pid)
+        run.check("the icon does not open the panel again", last("Opened from the title screen"))
+        desktop.click_icon(run.game.pid)
+        run.check("the icon does not close the panel", last("closed from the title screen"))
     if not run.check("the game has stopped", run.game.poll() is None):
         return
     # The panel must not disturb the end of the game.
     desktop.click_icon(run.game.pid)
-    time.sleep(1)
+    run.check("the icon does not open the panel before the end", last("Opened from the title screen"))
     run.picture("before the end")
     desktop.quit()
     run.check("the game has not closed well", run.game.wait(timeout=30) == 0)
 
 
-def write_report(file, runs, pictures):
+def write_report(file, runs, pictures, problems):
     parts = [
         f"<!doctype html><meta charset=utf-8><title>{file.stem}</title>",
         "<style>body{margin:0;background:#888} div{display:flex;flex-wrap:wrap;gap:4px}"
-        "figure{margin:0;width:24.5vw} img{width:100%}</style><div>",
+        "figure{margin:0;width:24.5vw} img{width:100%}</style>",
+        *(f"<h2>{html.escape(problem)}</h2>" for problem in problems),
+        "<div>",
     ]
     for picture in sorted(pictures.glob("*.png")):
         content = base64.b64encode(picture.read_bytes()).decode()
@@ -299,8 +315,8 @@ def main():
             press(run, desktop())
 
     system = "Wayland" if args.wayland else SYSTEM
-    write_report(pictures.with_name(f"{args.name}-{system}.html"), runs, pictures)
     problems = [problem for run in runs for problem in run.problems]
+    write_report(pictures.with_name(f"{args.name}-{system}.html"), runs, pictures, problems)
     if problems:
         for run in runs:
             if run.problems:

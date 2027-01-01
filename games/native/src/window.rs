@@ -22,6 +22,9 @@ const REPLACE: Duration = Duration::from_secs(2);
 /// How long it may take to find the window after a click on the icon. On macOS the game itself looks
 /// for it, between two frames.
 const REOPEN: Duration = Duration::from_secs(2);
+/// The second click of a double click on the icon does not close the panel again. With SDL on X11 the
+/// game even takes a very short click for two.
+const DOUBLE_CLICK: Duration = Duration::from_millis(300);
 /// A new window needs a moment to get the keyboard, which then goes back to the panel.
 const SETTLE: Duration = Duration::from_millis(500);
 
@@ -407,6 +410,7 @@ fn message_loop(
     let mut last_frame = grid;
     let mut was_animating = false;
     let mut visible = true;
+    let mut opened = grid;
     let mut loading = true;
     let mut fade = Fade::new(FIRST_FADE, Then::Stay, "");
     let mut stats = Stats::default();
@@ -474,10 +478,13 @@ fn message_loop(
                 stats = Stats::default();
                 stats.switch(false);
                 visible = true;
+                opened = Instant::now();
                 link.set_open(true);
+                log.line("Opened from the title screen");
                 fade = Fade::quick(Then::Stay, "");
                 redraw = true;
             }
+            Some(Request::Toggle) if opened.elapsed() < DOUBLE_CLICK => {}
             Some(_) if visible && !closing => {
                 fade = Fade::quick(Then::Hide, "closed from the title screen");
             }
