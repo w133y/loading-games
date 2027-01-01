@@ -34,7 +34,7 @@ const IDLE_POLL: Duration = Duration::from_millis(33);
 const OPENING: Duration = Duration::from_millis(100);
 
 /// Physical keys, so WASD works with any keyboard layout.
-const KEYS: [(u16, Key); 7] = [
+const KEYS: [(u16, Key); 8] = [
     (13, Key::Up),
     (1, Key::Down),
     (126, Key::Up),
@@ -42,6 +42,7 @@ const KEYS: [(u16, Key); 7] = [
     (49, Key::Action),
     (48, Key::Next),
     (53, Key::Close),
+    (103, Key::FullScreen),
 ];
 
 /// What the main thread and the Java side tell the panel thread.

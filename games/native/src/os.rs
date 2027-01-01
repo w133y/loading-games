@@ -18,6 +18,7 @@ pub enum Key {
     Action,
     Next,
     Close,
+    FullScreen,
 }
 
 /// Places are in pixels of the panel window.

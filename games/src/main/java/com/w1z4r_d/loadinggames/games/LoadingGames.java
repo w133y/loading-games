@@ -92,6 +92,14 @@ public final class LoadingGames {
     }
 
     /**
+     * True once after F11 in the panel. The game does not see that key, so it has to be told to go full
+     * screen or back.
+     */
+    public static boolean switchesFullScreen() {
+        return started && Native.switchesFullScreen();
+    }
+
+    /**
      * The loading screen has reached its end and starts to disappear.
      *
      * @param text the last words next to the full progress bar

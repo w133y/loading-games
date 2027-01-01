@@ -32,6 +32,8 @@ SYSTEM = platform.system()
 LIMIT = 240
 # From the right bottom corner of the window.
 ICON = (24, 64)
+# Minecraft draws everything twice as big only in a window of at least this size.
+NARROW = (640, 480)
 # Of the panel.
 BACKGROUND = (0xEF, 0x32, 0x3D)
 OPTIONS = {
@@ -47,7 +49,7 @@ OPTIONS = {
 class Linux:
     """The game, or the compositor that it uses, has the only usual window."""
 
-    KEYS = {"space": "space", "tab": "Tab", "escape": "Escape"}
+    KEYS = {"space": "space", "tab": "Tab", "escape": "Escape", "full screen": "F11"}
 
     def window(self):
         command = ["xprop", "-root", "_NET_CLIENT_LIST"]
@@ -70,6 +72,10 @@ class Linux:
         click = ["sleep", "0.3", "mousedown", "1", "sleep", str(hold), "mouseup", "1"]
         subprocess.run(["xdotool", "mousemove", *place, *click], check=True)
 
+    def narrow(self, _process):
+        """Makes the window as narrow as it can be without a change of the size of the icon."""
+        subprocess.run(["xdotool", "windowsize", self.window(), *map(str, NARROW)], check=True)
+
     def quit(self):
         """Closes the window the usual way."""
         subprocess.run(["wmctrl", "-i", "-c", self.window()], check=True)
@@ -78,12 +84,17 @@ class Linux:
 class Wayland(Linux):
     """The window of the compositor shows only the game."""
 
+    def narrow(self, _process):
+        width, height = NARROW
+        size = f"floating enable, resize set width {width} px height {height} px, move position center"
+        subprocess.run(["swaymsg", size], check=True)
+
     def quit(self):
         subprocess.run(["swaymsg", "kill"], check=True)
 
 
 class Mac:
-    KEYS = {"space": 49, "tab": 48, "escape": 53}
+    KEYS = {"space": 49, "tab": 48, "escape": 53, "full screen": 103}
 
     def __init__(self):
         import Quartz
@@ -118,6 +129,20 @@ class Mac:
         q = self.quartz
         for kind, wait in ((q.kCGEventMouseMoved, 0.3), (q.kCGEventLeftMouseDown, hold), (q.kCGEventLeftMouseUp, 0)):
             self.post(q.CGEventCreateMouseEvent(None, kind, (x, y), q.kCGMouseButtonLeft), wait)
+
+    def narrow(self, process):
+        """Drags the corner of the window, as a player does. The frame is a part of this height."""
+        q = self.quartz
+        x, y, width, height = self.window(process)
+        x, y, left = x + width - 3, y + height - 3, width - NARROW[0]
+        self.post(q.CGEventCreateMouseEvent(None, q.kCGEventMouseMoved, (x, y), q.kCGMouseButtonLeft), 0.3)
+        self.post(q.CGEventCreateMouseEvent(None, q.kCGEventLeftMouseDown, (x, y), q.kCGMouseButtonLeft), 0.1)
+        for step in range(1, 21):
+            place = (x - left * step // 20, y)
+            self.post(q.CGEventCreateMouseEvent(None, q.kCGEventLeftMouseDragged, place, q.kCGMouseButtonLeft), 0.02)
+        self.post(q.CGEventCreateMouseEvent(None, q.kCGEventLeftMouseUp, place, q.kCGMouseButtonLeft), 0.3)
+        # Who drags the window of the game gives it the keyboard.
+        self.activate(process)
 
     def window(self, process):
         q = self.quartz
@@ -199,11 +224,9 @@ class Run:
             file = self.pictures / f"{self.name} {time.time() - self.start:05.1f} {name}.png"
             subprocess.run([*self.camera, str(file)], check=False, timeout=20)
 
-    def check_picture(self, name, shows_panel):
-        """The log does not tell whether the panel can really be seen."""
+    def check_picture(self, name, shows_panel, least=0.06):
+        """The log does not tell whether the panel can really be seen. Returns its share of the screen."""
         self.picture(name)
-        if not self.camera:
-            return
         from PIL import Image
 
         file = max(self.pictures.glob(f"{self.name} *{name}.png"))
@@ -212,7 +235,8 @@ class Run:
         near = sum(all(abs(a - b) < 40 for a, b in zip(pixel, BACKGROUND)) for pixel in pixels)
         share = near / len(pixels)
         print(f"{self.name}, {name}: {share:.1%} of the screen look like the panel")
-        self.check(f"{name}: the panel {'can not' if shows_panel else 'can still'} be seen", (share > 0.06) == shows_panel)
+        self.check(f"{name}: the panel {'can not' if shows_panel else 'can still'} be seen", (share > least) == shows_panel)
+        return share
 
     def check(self, what, good):
         if not good:
@@ -278,6 +302,7 @@ def press(run, desktop):
     desktop.click_icon(run.game.pid, hold=0.01)
     run.check("the icon does not open the panel", last("Opened from the title screen"))
     run.check_picture("icon", True)
+    check_sizes(run, desktop)
     desktop.key("space")
     time.sleep(0.5)
     desktop.key("escape")
@@ -296,6 +321,21 @@ def press(run, desktop):
     run.check_picture("before the end", True)
     desktop.quit()
     run.check("the game has not closed well", run.game.wait(timeout=30) == 0)
+
+
+def check_sizes(run, desktop):
+    """The panel follows the window, and F11 in the panel is for the game."""
+    desktop.narrow(run.game.pid)
+    time.sleep(1)
+    narrow = run.check_picture("narrow", True, 0.03)
+    desktop.key("full screen")
+    time.sleep(3)
+    full = run.check_picture("full screen", True)
+    run.check("F11 in the panel does not make the game full screen", full > narrow * 1.5)
+    desktop.key("full screen")
+    time.sleep(3)
+    again = run.check_picture("narrow again", True, 0.03)
+    run.check("the panel has another size after the full screen", abs(again - narrow) < 0.02)
 
 
 def write_report(file, runs, pictures, problems):

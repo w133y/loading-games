@@ -44,6 +44,9 @@ public final class LoadingGamesClient {
             loadingFinished = null;
         }
         keepOnScreen(LoadingGames.isOpen());
+        if (LoadingGames.switchesFullScreen()) {
+            Game.switchFullScreen();
+        }
     }
 
     /** The icon for this screen, or null. */

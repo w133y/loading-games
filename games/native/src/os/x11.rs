@@ -340,8 +340,11 @@ impl Shell {
         let _ = x.flush();
     }
 
+    /// A hidden panel does not take it.
     pub fn take_keyboard(&self) {
-        let _ = self.display.activate(self.window);
+        if self.shown {
+            let _ = self.display.activate(self.window);
+        }
     }
 
     /// Gives the keyboard back to the game, if the panel has it.
@@ -672,6 +675,7 @@ fn keys(x: &RustConnection) -> Result<Vec<Option<Key>>> {
             Some(0x0020) => Some(Key::Action),
             Some(0xFF09) => Some(Key::Next),
             Some(0xFF1B) => Some(Key::Close),
+            Some(0xFFC8) => Some(Key::FullScreen),
             Some(0xFF52) => Some(Key::Up),
             Some(0xFF54) => Some(Key::Down),
             _ => None,

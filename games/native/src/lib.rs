@@ -63,11 +63,18 @@ pub struct Link {
     alive: AtomicBool,
     /// The panel can be seen.
     open: AtomicBool,
+    /// The player wants the game to go full screen or back.
+    full_screen: AtomicBool,
 }
 
 impl Link {
     pub fn set_open(&self, open: bool) {
         self.open.store(open, Ordering::Relaxed);
+    }
+
+    /// Twice before the game gets to it is the same as never.
+    pub fn switch_full_screen(&self) {
+        self.full_screen.fetch_xor(true, Ordering::Relaxed);
     }
 
     pub fn lock(&self) -> MutexGuard<'_, Shared> {
@@ -126,6 +133,7 @@ fn start(options: Options) {
         waker,
         alive: AtomicBool::new(true),
         open: AtomicBool::new(true),
+        full_screen: AtomicBool::new(false),
     };
     if LINK.set(link).is_err() {
         return; // Already started.
@@ -304,6 +312,14 @@ pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_takesKeysOfGa
     _class: JClass<'a>,
 ) -> jboolean {
     os::takes_keys_of_game()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_switchesFullScreen<'a>(
+    _env: EnvUnowned<'a>,
+    _class: JClass<'a>,
+) -> jboolean {
+    LINK.get().is_some_and(|link| link.full_screen.swap(false, Ordering::Relaxed))
 }
 
 #[unsafe(no_mangle)]

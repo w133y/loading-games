@@ -223,6 +223,11 @@ impl Window<'_> {
         match self.shell.game_state() {
             GameState::Gone => return false,
             GameState::Minimized => self.shell.hide(),
+            // Not even the smallest picture fits. It comes back together with the place for it.
+            GameState::Open(width, height) if width < WIDTH || height < HEIGHT => {
+                self.panel.focus_lost();
+                self.shell.hide();
+            }
             GameState::Open(width, height) => {
                 let new = layout(self.screen, width, height, self.shell.has_background());
                 // The system asks to paint an ordinary window again, but not one with transparency.
@@ -502,6 +507,8 @@ fn message_loop(
                 Event::FocusLost if window.settling() => {}
                 Event::FocusLost => window.panel.focus_lost(),
                 Event::MouseLeft => window.panel.mouse_left(),
+                // Not a key of the panel, but the game does not get it while the panel has the keyboard.
+                Event::Key(Key::FullScreen, true) => link.switch_full_screen(),
                 _ if fade.is_some_and(|fade| fade.freezes()) => {}
                 Event::Mouse(x, y) => {
                     let (x, y) = window.to_panel(x, y);

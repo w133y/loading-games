@@ -47,7 +47,7 @@ const SIZE_CHECK: Duration = Duration::from_millis(100);
 const ENTERING: Duration = Duration::from_millis(300);
 
 /// Physical keys, so WASD works with any keyboard layout.
-const KEYS: [(u32, Key); 7] = [
+const KEYS: [(u32, Key); 8] = [
     (17, Key::Up),
     (31, Key::Down),
     (103, Key::Up),
@@ -55,6 +55,7 @@ const KEYS: [(u32, Key); 7] = [
     (57, Key::Action),
     (15, Key::Next),
     (1, Key::Close),
+    (87, Key::FullScreen),
 ];
 const LEFT_BUTTON: u32 = 0x110;
 

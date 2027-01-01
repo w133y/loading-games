@@ -31,6 +31,9 @@ final class Native {
     /** See {@link LoadingGames#takesKeysOfGame}. */
     static native boolean takesKeysOfGame();
 
+    /** See {@link LoadingGames#switchesFullScreen}. */
+    static native boolean switchesFullScreen();
+
     /** See {@link Progress}. */
     static native void progress(float value, String main, String detail);
 

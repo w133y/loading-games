@@ -15,6 +15,18 @@ final class Game {
         return Minecraft.getInstance().getOverlay() != null;
     }
 
+    /** Does the same as F11. The option takes the window with it. */
+    static void switchFullScreen() {
+        var minecraft = Minecraft.getInstance();
+        var options = minecraft.options;
+        try {
+            options.fullscreen().set(!options.fullscreen().get());
+            options.save();
+        } catch (NoSuchMethodError e) {
+            minecraft.getWindow().toggleFullScreen(); // 1.18.2 has another kind of options.
+        }
+    }
+
     /** Whether a full screen game minimizes itself when it loses the keyboard. */
     static void minimizeOnFocusLoss(Window window, boolean minimize) {
         // Mods are constructed outside of the main thread, but on Windows this only sets a flag.

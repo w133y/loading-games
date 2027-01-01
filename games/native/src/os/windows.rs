@@ -138,6 +138,7 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 (VK_SPACE, _) => Key::Action,
                 (VK_TAB, _) => Key::Next,
                 (VK_ESCAPE, _) => Key::Close,
+                (VK_F11, _) => Key::FullScreen,
                 (VK_UP, _) | (_, SCAN_W) => Key::Up,
                 (VK_DOWN, _) | (_, SCAN_S) => Key::Down,
                 _ => return 0,
@@ -354,8 +355,13 @@ impl Shell {
         unsafe { ShowWindow(self.hwnd, SW_HIDE) };
     }
 
+    /// A hidden panel does not take it.
     pub fn take_keyboard(&self) {
-        unsafe { SetForegroundWindow(self.hwnd) };
+        unsafe {
+            if IsWindowVisible(self.hwnd) != 0 {
+                SetForegroundWindow(self.hwnd);
+            }
+        }
     }
 
     /// The game sees the release of the mouse button wherever it happens.

@@ -216,6 +216,13 @@ jobs:
           cat "$RUNNER_TEMP/sway.log"
           grep -E "^(WAYLAND_DISPLAY|SWAYSOCK|XDG_RUNTIME_DIR)=" "$RUNNER_TEMP/wayland/environment" | tee -a "$GITHUB_ENV"
 
+      - name: F11 for the game instead of the desktop
+        if: runner.os == 'macOS'
+        run: |
+          off='<dict><key>enabled</key><false/></dict>'
+          defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 36 "$off"
+          /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+
       - name: Pictures, keys and clicks
         run: pip install pillow ${{ runner.os == 'macOS' && 'pyobjc-framework-Quartz' || '' }}
 
