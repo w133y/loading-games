@@ -11,7 +11,7 @@
 | Class | Mods |
 | Main category | Miscellaneous |
 | Additional categories | Cosmetic, Utility & QoL |
-| Description | `description.md`, with the editor switched to Markdown. Put `clip.gif` under the first paragraph |
+| Description | `description.md`, with the editor switched to Markdown |
 | License | MIT |
 | Source | <https://github.com/w133y/loading-games>, set after the project is created |
 

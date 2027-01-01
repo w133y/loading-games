@@ -1,65 +1,45 @@
-# Loading Games
+Three small games to play while Minecraft is loading.
 
-Big modpacks take minutes to load. Loading Games puts three small games on the loading screen, so there is something to do until the title screen appears.
-
-The games look like a part of the loading window, in the same red or black. The loading text and the progress bar stay visible, and when the loading ends the games fade out together with it.
-
-## The games
+![The games over the loading screen](https://raw.githubusercontent.com/w133y/loading-games/main/publish/clip.gif)
 
 - **Ping Pong** against the computer
-- **Runner**: a baby zombie on a chicken flips gravity to get past the blocks and picks up diamonds
-- **Bricks**: a wall that keeps coming
+- **Runner**: a baby zombie on a chicken that can flip gravity
+- **Bricks**: a wall that never ends
 
-Every game slowly speeds up while you play. Your best scores are saved.
+The longer you play, the faster they get. Best scores are saved.
+
+When the loading is done, the games fade away. To keep playing, click the small icon in the corner of the title screen.
 
 ## Controls
 
-| Action | Keys |
+- **Click** or **Space**: start, flip gravity
+- **Mouse**, **W / S** or the arrows: move the paddle
+- **Tab**: next game
+- **Esc**: close
+
+## Versions
+
+| | Minecraft |
 |---|---|
-| Start, flip gravity, play again | Click or Space |
-| Move the paddle | Mouse, W / S or the arrows |
-| Next game | Button at the bottom right or Tab |
-| Close | Esc |
+| NeoForge | 1.20.1 (take the Forge file), 1.21.1 – 1.21.5, 26.4.1 |
+| Forge | 1.20.1, 1.21.1, 26.4.1 |
+| Fabric | 1.20.1 – 1.20.6, 1.21.1 – 1.21.8, 26.4.1 |
 
-After the loading, a small icon at the bottom right of the title screen opens the games again. An unfinished run waits there, paused.
+Works on 64-bit Windows, macOS and Linux. Servers don't need it. Fabric API isn't needed either. On Fabric and Forge 26.4.1 the games show up a bit later, because there is no window to draw on before that.
 
-## Requirements
+## Does it make loading slower?
 
-| Minecraft | NeoForge | Forge | Fabric |
-|---|---|---|---|
-| 1.20.1 | use the jar for Forge | `forge-1.20.1` | `fabric-1.20.1` |
-| 1.20.2 – 1.20.6 | – | – | `fabric-1.20.1` |
-| 1.21.1 | `neoforge-1.21.1` | `forge-1.21.1` | `fabric-1.20.1` |
-| 1.21.2 – 1.21.5 | `neoforge-1.21.1` | – | `fabric-1.20.1` |
-| 1.21.6 – 1.21.8 | – | – | `fabric-1.20.1` |
-| 26.4 | `neoforge-26.4.1` | `forge-26.4.1` | `fabric-26.4.1` |
+A little, if you play. A pack with 79 mods took 72.8 seconds to load instead of 70.5.
 
-The names are the ends of the file names. Fabric API is not needed.
+## Settings and modpacks
 
-The mod works on 64-bit Windows 10 and 11, on macOS, and on Linux with X11 or Wayland. On any other system it does nothing, so a modpack with it still starts there. It is only for the client: servers do not need it.
+Everything is in `config/loadinggames.toml`. You can turn games off, hide the icon or change the language (English and Ukrainian are included).
 
-NeoForge, and Forge before 26, open their loading window at once, so the games are there from the first second. With Fabric and Forge 26 they start together with the window of the game, a bit later.
+Put it in any modpack you like. Colors and sprites can be changed, [here is how](https://github.com/w133y/loading-games#for-modpack-authors). It works with Drippy Loading Screen too.
 
-## Does it slow the loading down?
+## Why is there a .dll inside?
 
-Measured with a modpack of 79 mods on a Ryzen 7 5800H: with somebody playing the whole time, the loading took 72.8 s instead of 70.5 s. With the games open and nobody playing there was no difference.
-
-## Settings
-
-`config/loadinggames.toml` appears after the first start. You can switch off single games, choose which one opens first, limit the frame rate, turn off the effects or the title screen icon, and change the language. English and Ukrainian are included, and any other language with Latin or Cyrillic letters can be added in the same file.
-
-## For modpack authors
-
-- Colors, the Runner character and the diamond can be replaced with files in `config/loadinggames/theme/`.
-- `background = false` draws only the games, over a loading screen of your own.
-- Works together with Drippy Loading Screen.
-- You can use the mod in any modpack.
-
-## Why are there native libraries inside?
-
-Minecraft freezes its own window again and again while it loads, so a game drawn by Minecraft would freeze too. These games are written in Rust and run in a window and a thread of their own. The jar contains that library for every system: `loadinggames.dll`, `libloadinggames.so` and `libloadinggames.dylib`. The mod unpacks the one that fits into the `loadinggames` folder of the game and loads it from there.
-
-The library reads the mouse and the keyboard only while the games are the active window. It does not use the network, and the mod downloads nothing. The source code of both the mod and the libraries is open under the MIT license.
+Minecraft's window keeps freezing while it loads, and the games would freeze with it. So they run on their own, in a small library written in Rust: `.dll` for Windows, `.so` for Linux, `.dylib` for macOS. The mod unpacks it into the `loadinggames` folder. It doesn't go online, and [the code is open](https://github.com/w133y/loading-games).
 
 ---
 
