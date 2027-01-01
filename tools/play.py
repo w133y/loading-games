@@ -70,8 +70,9 @@ LOADERS = {
 
 
 def fetch(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "generic-client"})
-    for pause in (5, 10, 20, 40, 60, 60, 0):
+    for count, pause in enumerate((5, 10, 20, 40, 60, 60, 0)):
+        # A wrong answer is kept for its address, see tools/forge.py.
+        request = urllib.request.Request(f"{url}?{count}" if count else url, headers={"User-Agent": "generic-client"})
         try:
             with urllib.request.urlopen(request, timeout=30) as answer:
                 return answer.read()

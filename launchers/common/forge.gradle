@@ -9,7 +9,8 @@ neoForge {
 }
 
 repositories {
-    maven { url = 'https://maven.minecraftforge.net' }
+    // The builds on GitHub give another address, see tools/forge.py.
+    maven { url = findProperty('forge_maven') ?: 'https://maven.minecraftforge.net' }
 }
 
 // Resolved on its own, because Minecraft insists on other versions of the same libraries.

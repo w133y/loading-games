@@ -98,8 +98,9 @@ jobs:
       # The servers of the mod loaders do not always answer, the next try goes on from there.
       - name: Build the mod
         run: |
+          python3 tools/forge.py &
           for try in 1 2 3 4 5 6; do
-            ./gradlew assemble -Pnatives="$PWD/natives" && exit
+            ./gradlew assemble -Pnatives="$PWD/natives" -Pforge_maven=http://127.0.0.1:8123 && exit
             sleep 20
           done
           exit 1
