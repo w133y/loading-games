@@ -182,7 +182,8 @@ def install_game(version):
             url = f"https://resources.download.minecraft.net/{path}"
             jobs.append((url, HOME / "assets" / "objects" / path, entry["hash"]))
     with ThreadPoolExecutor(16) as pool:
-        list(pool.map(lambda job: download(*job), jobs))
+        # Some textures have two names, but must not be downloaded by two threads at once.
+        list(pool.map(lambda job: download(*job), set(jobs)))
     # Until 1.18.2 the launcher unpacked the libraries of the system.
     for artifact in natives:
         with zipfile.ZipFile(HOME / "libraries" / artifact["path"]) as jar:
@@ -214,12 +215,24 @@ def install(name):
         installer = HOME / "installers" / url.rsplit("/", 1)[1]
         download(url, installer)
         with zipfile.ZipFile(installer) as jar:
-            version = json.loads(jar.read("version.json"))["id"]
+            info = [json.loads(jar.read(file)) for file in ("version.json", "install_profile.json")]
+        version = info[0]["id"]
         if version not in before:
+            # The installer downloads one file after another and gives up when one of them is missing.
+            artifacts = [library["downloads"]["artifact"] for part in info for library in part["libraries"]]
+            jobs = {(a["url"], HOME / "libraries" / a["path"], a["sha1"]) for a in artifacts if a["url"]}
+            with ThreadPoolExecutor(8) as pool:
+                list(pool.map(lambda job: download(*job), jobs))
             # The installers ask for the file of the official launcher.
             (HOME / "launcher_profiles.json").write_text('{"profiles":{}}', encoding="utf-8")
             command = [java(major), "-jar", installer, "--installClient", HOME]
-            subprocess.run(command, cwd=installer.parent, check=True, stdout=subprocess.DEVNULL)
+            for _ in range(3):
+                done = subprocess.run(command, cwd=installer.parent, capture_output=True, text=True, errors="replace")
+                if done.returncode == 0:
+                    break
+                print(*(done.stdout + done.stderr).splitlines()[-15:], sep="\n", flush=True)
+            else:
+                raise SystemExit(f"{name}: the installer failed")
     # Launchers name the game after the version of the loader, and the loaders rely on that.
     if not version_file(version, "jar").exists():
         shutil.copyfile(version_file(game, "jar"), version_file(version, "jar"))
