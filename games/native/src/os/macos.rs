@@ -17,10 +17,7 @@ use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::*;
 use objc2_core_foundation::{CFData, CFRetained, CGFloat, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::*;
-use objc2_foundation::{
-    NSActivityOptions, NSNotification, NSNotificationCenter, NSNotificationName, NSProcessInfo,
-    ns_string,
-};
+use objc2_foundation::{NSNotification, NSNotificationCenter, NSNotificationName};
 use objc2_quartz_core::{CALayer, CATransaction, kCAFilterNearest};
 
 use super::{Cycles, Event, GameState, Inputs, Key};
@@ -166,25 +163,6 @@ pub fn pause(time: Duration) {
     }
 }
 
-/// While this exists, the system wakes the panel thread up when it is asked to. Otherwise it may
-/// put that off by several frames to save energy.
-struct ExactTime(Retained<ProtocolObject<dyn NSObjectProtocol>>);
-
-impl ExactTime {
-    fn new() -> Self {
-        let options = NSActivityOptions::UserInitiatedAllowingIdleSystemSleep
-            | NSActivityOptions::LatencyCritical;
-        let reason = ns_string!("A minigame is running");
-        ExactTime(NSProcessInfo::processInfo().beginActivityWithOptions_reason(options, reason))
-    }
-}
-
-impl Drop for ExactTime {
-    fn drop(&mut self) {
-        unsafe { NSProcessInfo::processInfo().endActivity(&self.0) };
-    }
-}
-
 /// Wakes the panel thread up.
 pub struct Waker;
 
@@ -199,12 +177,22 @@ impl Waker {
     }
 }
 
+/// To save energy the system wakes a thread up several frames too late if it likes, whatever its
+/// priority is. Only for real time threads, like those that play sound, it is always exact.
 pub fn prepare_thread() {
     unsafe extern "C" {
-        fn pthread_set_qos_class_self_np(class: u32, relative: i32) -> i32;
+        fn mach_thread_self() -> u32;
+        fn mach_timebase_info(info: *mut [u32; 2]) -> i32;
+        fn thread_policy_set(thread: u32, flavor: u32, policy: *const u32, count: u32) -> i32;
     }
-    // User interactive: this thread has to be on time while mods load on all other cores.
-    unsafe { pthread_set_qos_class_self_np(0x21, 0) };
+    const TIME_CONSTRAINT: u32 = 2;
+    let mut base = [1; 2];
+    unsafe { mach_timebase_info(&mut base) };
+    let units = |ms: u64| (ms * 1_000_000 * base[1] as u64 / base[0] as u64) as u32;
+    // Sixty times a second it needs up to two milliseconds and has to have them within eight. More
+    // important threads may interrupt it.
+    let policy = [units(16), units(2), units(8), 1];
+    unsafe { thread_policy_set(mach_thread_self(), TIME_CONSTRAINT, policy.as_ptr(), 4) };
 }
 
 pub fn cycles() -> Cycles {
@@ -633,7 +621,6 @@ pub struct Shell {
     /// The game window got the keyboard from the panel.
     had_keyboard: bool,
     last_look: Instant,
-    exact_time: Option<ExactTime>,
     pub inputs: Inputs,
 }
 
@@ -652,7 +639,6 @@ impl Shell {
             shown: false,
             had_keyboard: false,
             last_look: Instant::now(),
-            exact_time: None,
             inputs: Inputs::default(),
         })
     }
@@ -660,7 +646,6 @@ impl Shell {
     /// Starts to follow the game window. It is a new one if the old one has been replaced.
     pub fn attach(&mut self, game: Game) {
         self.game = game;
-        self.exact_time.get_or_insert_with(ExactTime::new);
         self.shown = false;
         self.had_keyboard = false;
         self.input = Input { clicks: Input::count_clicks(), ..Input::default() };
@@ -675,7 +660,6 @@ impl Shell {
                 panel.forget();
             });
         });
-        self.exact_time = None;
         self.shown = false;
     }
 
@@ -852,63 +836,16 @@ mod tests {
         assert!(time < Duration::from_millis(2), "{time:?}");
     }
 
-    fn oversleep(name: &str, mut sleep: impl FnMut(Duration)) -> Duration {
-        let (count, time) = (60, Duration::from_millis(16));
-        let mut all: Vec<_> = (0..count)
-            .map(|_| {
-                let start = Instant::now();
-                sleep(time);
-                start.elapsed().saturating_sub(time)
-            })
-            .collect();
-        all.sort();
-        let average = all.iter().sum::<Duration>() / count;
-        println!("{name}: {average:?} too late, at most {:?}", all[all.len() - 1]);
-        average
-    }
-
     #[test]
     fn the_thread_wakes_up_on_time() {
-        unsafe extern "C" {
-            fn mach_absolute_time() -> u64;
-            fn mach_wait_until(time: u64) -> i32;
-            fn mach_timebase_info(info: *mut [u32; 2]) -> i32;
-            fn mach_thread_self() -> u32;
-            fn thread_policy_set(thread: u32, flavor: u32, policy: *const u32, count: u32) -> i32;
-            fn kqueue() -> i32;
-            fn kevent(queue: i32, new: *const Timer, count: i32, got: *mut Timer, max: i32, wait: *const i64) -> i32;
-        }
-        #[repr(C)]
-        #[derive(Clone, Copy)]
-        struct Timer { ident: usize, filter: i16, flags: u16, fflags: u32, data: isize, user: usize }
-
-        let (mutex, condvar) = (Mutex::new(()), Condvar::new());
-        let by_condvar = |time| drop(condvar.wait_timeout(mutex.lock().unwrap(), time));
-        oversleep("usual thread", by_condvar);
         prepare_thread();
-        oversleep("interactive thread", by_condvar);
-        let mut base = [0u32; 2];
-        unsafe { mach_timebase_info(&mut base) };
-        let units = |time: Duration| time.as_nanos() as u64 * base[1] as u64 / base[0] as u64;
-        oversleep("mach_wait_until", |time| unsafe {
-            mach_wait_until(mach_absolute_time() + units(time));
-        });
-        let queue = unsafe { kqueue() };
-        for (name, notes) in [("kqueue", 4), ("kqueue, critical", 4 | 0x20)] {
-            oversleep(name, |time| unsafe {
-                let timer = Timer { ident: 1, filter: -7, flags: 0x11, fflags: notes, data: time.as_nanos() as isize, user: 0 };
-                let mut got = timer;
-                kevent(queue, &timer, 1, &mut got, 1, std::ptr::null());
-            });
+        let (mutex, condvar) = (Mutex::new(()), Condvar::new());
+        let start = Instant::now();
+        for _ in 0..60 {
+            drop(condvar.wait_timeout(mutex.lock().unwrap(), POLL));
         }
-        let exact = ExactTime::new();
-        let time = oversleep("with ExactTime", by_condvar);
-        drop(exact);
-        oversleep("after it", by_condvar);
-        let part = |ms: u64| units(Duration::from_millis(ms)) as u32;
-        let policy = [part(16), part(2), part(8), 1];
-        let result = unsafe { thread_policy_set(mach_thread_self(), 2, policy.as_ptr(), 4) };
-        oversleep(&format!("real time {result}"), by_condvar);
-        let _ = time;
+        let late = start.elapsed().saturating_sub(60 * POLL) / 60;
+        println!("{late:?} too late");
+        assert!(late < Duration::from_millis(4), "{late:?}");
     }
 }

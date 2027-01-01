@@ -71,6 +71,8 @@ jobs:
             25
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -86,8 +88,11 @@ jobs:
       - name: Check the list of licenses
         run: python3 tools/licenses.py --check
 
+      # The servers of the mod loaders do not always answer, the second try goes on from there.
       - name: Build the mod
-        run: ./gradlew assemble -Pnatives="$PWD/natives"
+        run: |
+          build() { ./gradlew assemble -Pnatives="$PWD/natives"; }
+          build || (sleep 30; build)
 
       # Published next to a release, so anyone can check that the files came from this build.
       - name: Hashes
@@ -130,6 +135,13 @@ jobs:
         with:
           name: loadinggames
           path: jars
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/play
+            !build/play/games
+          key: play-${{ matrix.version }}-${{ runner.os }}-${{ hashFiles('tools/play.py') }}
 
       - name: Desktop without a screen
         if: runner.os == 'Linux'
