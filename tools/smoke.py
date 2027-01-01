@@ -7,12 +7,14 @@ macOS the game is then started once more and gets real key presses and clicks, a
 the title screen, so nobody should use the computer meanwhile. Pictures of the screen and the logs
 are put together into one page in build/smoke.
 
-Linux needs xdotool and ImageMagick, macOS needs the Python package pyobjc-framework-Quartz.
+Linux needs xdotool, wmctrl and ImageMagick, macOS needs the Python package pyobjc-framework-Quartz.
+With --wayland the game uses a Wayland compositor whose screen is a window of an X server.
 """
 
 import argparse
 import base64
 import html
+import os
 import platform
 import re
 import subprocess
@@ -25,6 +27,8 @@ import play
 
 SYSTEM = platform.system()
 LIMIT = 240
+# From the right bottom corner of the window.
+ICON = (24, 64)
 OPTIONS = {
     "version": "3465",
     "onboardAccessibility": "false",
@@ -36,26 +40,39 @@ OPTIONS = {
 
 
 class Linux:
+    """The game, or the compositor that it uses, has the only usual window."""
+
     KEYS = {"space": "space", "tab": "Tab", "escape": "Escape"}
+
+    def window(self):
+        windows = subprocess.run(["wmctrl", "-l"], check=True, capture_output=True, text=True).stdout
+        return windows.split()[0]
+
+    def activate(self, _process):
+        """The window manager has done it."""
 
     def key(self, name):
         subprocess.run(["xdotool", "key", self.KEYS[name]], check=True)
 
-    def click(self, x, y):
-        place = [str(x), str(y)]
+    def click_icon(self, _process):
+        window = self.window()
+        command = ["xdotool", "getwindowgeometry", "--shell", window]
+        answer = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+        size = dict(line.split("=") for line in answer.splitlines())
+        # Inside of the window: xdotool is wrong about its place when it has a frame.
+        place = ["--window", window, str(int(size["WIDTH"]) - ICON[0]), str(int(size["HEIGHT"]) - ICON[1])]
         subprocess.run(["xdotool", "mousemove", *place, "sleep", "0.3", "click", "1"], check=True)
 
-    def window(self, _process):
-        search = ["xdotool", "search", "--onlyvisible", "--name", "^Minecraft"]
-        found = subprocess.run(search, capture_output=True, text=True).stdout.split()
-        windows = []
-        for window in found:
-            answer = subprocess.run(
-                ["xdotool", "getwindowgeometry", "--shell", window], capture_output=True, text=True
-            ).stdout
-            values = dict(line.split("=") for line in answer.splitlines())
-            windows.append(tuple(int(values[name]) for name in ("X", "Y", "WIDTH", "HEIGHT")))
-        return max(windows, key=lambda window: window[2] * window[3])
+    def quit(self):
+        """Closes the window the usual way."""
+        subprocess.run(["wmctrl", "-i", "-c", self.window()], check=True)
+
+
+class Wayland(Linux):
+    """The window of the compositor shows only the game."""
+
+    def quit(self):
+        subprocess.run(["swaymsg", "kill"], check=True)
 
 
 class Mac:
@@ -66,6 +83,13 @@ class Mac:
 
         self.quartz = Quartz
 
+    def quit(self):
+        """Command and Q."""
+        for down in (True, False):
+            event = self.quartz.CGEventCreateKeyboardEvent(None, 12, down)
+            self.quartz.CGEventSetFlags(event, self.quartz.kCGEventFlagMaskCommand)
+            self.post(event, 0.06)
+
     def post(self, event, wait):
         self.quartz.CGEventPost(self.quartz.kCGHIDEventTap, event)
         time.sleep(wait)
@@ -73,6 +97,15 @@ class Mac:
     def key(self, name):
         for down in (True, False):
             self.post(self.quartz.CGEventCreateKeyboardEvent(None, self.KEYS[name], down), 0.06)
+
+    def activate(self, process):
+        """A program that was not started from the desktop may stay behind the others."""
+        x, y, width, height = self.window(process)
+        self.click(x + width // 2, y + height // 2)
+
+    def click_icon(self, process):
+        x, y, width, height = self.window(process)
+        self.click(x + width - ICON[0], y + height - ICON[1])
 
     def click(self, x, y):
         q = self.quartz
@@ -93,8 +126,10 @@ def take_picture(file):
         subprocess.run([*command, str(file)], check=False, timeout=20)
 
 
-def test_environment(pictures):
+def test_environment(pictures, wayland):
     """What a computer without a graphics card needs to start the game."""
+    if wayland:
+        return {"SDL_VIDEO_DRIVER": "wayland"}
     if SYSTEM == "Linux":
         # Minecraft 26 wants a window with sRGB, which Xvfb only has through EGL.
         return {"SDL_VIDEO_FORCE_EGL": "1"}
@@ -121,7 +156,9 @@ class Run:
         self.log_file = self.folder / "loadinggames" / "latest.log"
         self.log_file.unlink(missing_ok=True)
         self.start = time.time()
-        self.game = play.start(args.name, self.folder, args.mods, args.memory, environment=environment)
+        # Newer versions would use Vulkan, which draws nothing on a Mac without a graphics card.
+        more = ("--graphicsBackend", "opengl") if SYSTEM == "Darwin" else ()
+        self.game = play.start(args.name, self.folder, args.mods, args.memory, more, environment)
 
     def __enter__(self):
         return self
@@ -178,6 +215,8 @@ def press(run, desktop):
     while run.loading() and "Panel is open" not in run.read_log():
         time.sleep(0.1)
     time.sleep(0.6)
+    desktop.activate(run.game.pid)
+    time.sleep(0.4)
     desktop.key("tab")
     presses = 0
     while run.loading():
@@ -192,9 +231,7 @@ def press(run, desktop):
     run.check(f"only {inputs} of {presses + 1} keys have come", inputs > presses // 2)
 
     time.sleep(6)
-    x, y, width, height = desktop.window(run.game.pid)
-    icon = (x + width - 24, y + height - 64)
-    desktop.click(*icon)
+    desktop.click_icon(run.game.pid)
     time.sleep(1)
     run.picture("icon")
     desktop.key("space")
@@ -202,13 +239,20 @@ def press(run, desktop):
     desktop.key("escape")
     time.sleep(1)
     run.check("Esc does not close the panel", "closed by the player" in run.read_log())
-    desktop.click(*icon)
+    desktop.click_icon(run.game.pid)
     time.sleep(1)
-    desktop.click(*icon)
+    desktop.click_icon(run.game.pid)
     time.sleep(1)
     run.check("the icon does not close the panel", "closed from the title screen" in run.read_log())
     run.picture("closed")
-    run.check("the game has stopped", run.game.poll() is None)
+    if not run.check("the game has stopped", run.game.poll() is None):
+        return
+    # The panel must not disturb the end of the game.
+    desktop.click_icon(run.game.pid)
+    time.sleep(1)
+    run.picture("before the end")
+    desktop.quit()
+    run.check("the game has not closed well", run.game.wait(timeout=30) == 0)
 
 
 def write_report(file, runs, pictures):
@@ -233,25 +277,29 @@ def main():
     parser.add_argument("mods", nargs="+", type=Path)
     parser.add_argument("--game", default="1", help="number of the minigame that plays itself")
     parser.add_argument("--memory", default="3G")
+    parser.add_argument("--wayland", action="store_true")
     args = parser.parse_args()
 
     pictures = play.ROOT / "build" / "smoke" / args.name
     pictures.mkdir(parents=True, exist_ok=True)
     for old in pictures.glob("*.png"):
         old.unlink()
-    environment = test_environment(pictures)
+    environment = test_environment(pictures, args.wayland)
+    # NeoForge 26 has no early window where this is set.
+    os.environ.pop("CI", None)
 
     runs = []
     with Run(args, "1 by itself", pictures, environment | {"LOADINGGAMES_AUTOPLAY": args.game}) as run:
         runs.append(run)
         watch(run)
-    desktop = {"Linux": Linux, "Darwin": Mac}.get(SYSTEM)
+    desktop = Wayland if args.wayland else {"Linux": Linux, "Darwin": Mac}.get(SYSTEM)
     if desktop:
         with Run(args, "2 by hand", pictures, environment) as run:
             runs.append(run)
             press(run, desktop())
 
-    write_report(pictures.with_name(f"{args.name}-{SYSTEM}.html"), runs, pictures)
+    system = "Wayland" if args.wayland else SYSTEM
+    write_report(pictures.with_name(f"{args.name}-{system}.html"), runs, pictures)
     problems = [problem for run in runs for problem in run.problems]
     if problems:
         for run in runs:

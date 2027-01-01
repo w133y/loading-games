@@ -83,8 +83,8 @@ public abstract class EarlyWindowLauncher implements Launcher {
                 new Area(170, 95, 685, 406),
                 // The finished screen stands for a second and fades out for another one.
                 900,
-                // The early window can be off or fail to open, mostly on macOS. Then the first window
-                // is the one of Minecraft, after the mods, and with many of them that takes minutes.
+                // The early window can be switched off or fail to open. Then the first window is the
+                // one of Minecraft, after the mods, and with many of them that takes minutes.
                 600,
                 System.getenv("FML_EARLY_WINDOW_DARK") != null);
     }

@@ -51,6 +51,15 @@ impl Waker {
 
 pub use std::thread::sleep as pause;
 
+/// Only under Wayland the panel is a part of the game window.
+pub fn window_closes() -> bool {
+    false
+}
+
+pub fn takes_keys_of_game() -> bool {
+    false
+}
+
 /// Only macOS needs the main thread.
 pub fn window_shown() {}
 

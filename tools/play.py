@@ -194,7 +194,7 @@ def install(name):
     print(f"{name}: installed as {version}", flush=True)
 
 
-def command(name, game_dir, memory="4G", jvm=()):
+def command(name, game_dir, memory="4G"):
     """How a launcher starts this version."""
     version = (HOME / f"{name}.txt").read_text(encoding="utf-8")
     info = read(version)
@@ -240,15 +240,17 @@ def command(name, game_dir, memory="4G", jvm=()):
     return [
         str(java(info["javaVersion"]["majorVersion"])),
         f"-Xmx{memory}",
-        *jvm,
         *fill(info["arguments"]["jvm"]),
         info["mainClass"],
         *fill(info["arguments"]["game"]),
     ]
 
 
-def start(name, game_dir, mods, memory="4G", jvm=(), environment=None):
-    """Puts the mods into the game folder and starts the game. Its output goes to console.log."""
+def start(name, game_dir, mods, memory="4G", more=(), environment=None):
+    """Puts the mods into the game folder and starts the game. Its output goes to console.log.
+
+    `more` is added to the arguments of the game.
+    """
     game_dir = Path(game_dir).resolve()
     folder = game_dir / "mods"
     folder.mkdir(parents=True, exist_ok=True)
@@ -256,7 +258,7 @@ def start(name, game_dir, mods, memory="4G", jvm=(), environment=None):
         shutil.copyfile(mod, folder / Path(mod).name)
     with open(game_dir / "console.log", "w", encoding="utf-8") as console:
         return subprocess.Popen(
-            command(name, game_dir, memory, jvm),
+            [*command(name, game_dir, memory), *more],
             cwd=game_dir,
             env=os.environ | (environment or {}),
             stdout=console,

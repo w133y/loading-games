@@ -30,7 +30,11 @@ windows-sys = { version = "0.101.0", features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1.1.7", default-features = false, features = ["event", "std", "time"] }
+rustix = { version = "1.1.7", default-features = false, features = ["event", "fs", "mm", "std", "time"] }
+# "dlopen": the library is only there when somebody uses Wayland, and it has to be the one of the game.
+wayland-backend = { version = "0.3.17", features = ["client_system", "dlopen"] }
+wayland-client = "0.31.15"
+wayland-protocols = { version = "0.32.13", features = ["client", "staging", "unstable"] }
 x11rb = { version = "0.14.0", features = ["render", "xkb"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

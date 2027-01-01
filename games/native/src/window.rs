@@ -19,6 +19,9 @@ const MAX_CATCH_UP: u32 = 6;
 /// NeoForge 26 closes its own window before Minecraft shows another one at the same place. The
 /// panel stays there for so long.
 const REPLACE: Duration = Duration::from_secs(2);
+/// How long it may take to find the window after a click on the icon. On macOS the game itself looks
+/// for it, between two frames.
+const REOPEN: Duration = Duration::from_secs(2);
 /// A new window needs a moment to get the keyboard, which then goes back to the panel.
 const SETTLE: Duration = Duration::from_millis(500);
 
@@ -188,7 +191,7 @@ impl Stats {
 
 fn wait_for_game(link: &Link, timeout: Duration) -> Option<Game> {
     let start = Instant::now();
-    while start.elapsed() < timeout && link.lock().finish.is_none() {
+    while start.elapsed() < timeout && !link.lock().is_over() {
         if let Some(game) = os::find_game() {
             return Some(game);
         }
@@ -431,6 +434,9 @@ fn message_loop(
         let mut request = None;
         {
             let mut shared = link.lock();
+            if shared.closing {
+                return Ok(());
+            }
             if shared.changed {
                 shared.changed = false;
                 window.panel.set_progress(shared.progress, &shared.status);
@@ -458,8 +464,9 @@ fn message_loop(
                 window.shell.bring_background();
                 window.set_opacity(0.0);
                 // The game may have replaced its window while the panel was hidden.
-                let Some(game) = os::find_game() else { return Ok(()) };
-                if !window.open(game) {
+                let game = wait_for_game(link, REOPEN);
+                if !game.is_some_and(|game| window.open(game)) {
+                    log.line("The game window is not there any more");
                     return Ok(());
                 }
                 window.shell.take_keyboard();

@@ -1,8 +1,10 @@
 package com.w1z4r_d.loadinggames.mixin;
 
 import com.w1z4r_d.loadinggames.LoadingGamesClient;
+import com.w1z4r_d.loadinggames.games.LoadingGames;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,5 +23,10 @@ abstract class TitleScreenMixin extends Screen {
         if (icon != null) {
             addRenderableWidget(icon);
         }
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        return LoadingGames.takesKeysOfGame() || super.keyPressed(event);
     }
 }

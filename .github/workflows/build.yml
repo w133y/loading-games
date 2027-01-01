@@ -106,7 +106,7 @@ jobs:
             build/libs/SHA256SUMS.txt
 
   game:
-    name: ${{ matrix.version }} on ${{ matrix.system }}
+    name: ${{ matrix.version }} on ${{ matrix.wayland && 'Wayland' || matrix.system }}
     needs: build
     runs-on: ${{ matrix.system }}
     timeout-minutes: 20
@@ -115,6 +115,12 @@ jobs:
       matrix:
         system: [ubuntu-latest, macos-latest]
         version: [fabric-1.20.1, fabric-26.4.1, forge-1.20.1, forge-26.4.1, neoforge-1.21.1, neoforge-26.4.1]
+        wayland: [false]
+        # Older games always use X11.
+        include:
+          - { system: ubuntu-latest, version: fabric-26.4.1, wayland: true }
+          - { system: ubuntu-latest, version: forge-26.4.1, wayland: true }
+          - { system: ubuntu-latest, version: neoforge-26.4.1, wayland: true }
     steps:
       - uses: actions/checkout@v7
 
@@ -147,13 +153,30 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb openbox picom xdotool imagemagick libgl1-mesa-dri libegl1 libxkbcommon0
+          sudo apt-get install -y xvfb openbox picom xdotool wmctrl imagemagick libgl1-mesa-dri libegl1 libxkbcommon0
           Xvfb :9 -screen 0 1600x900x24 &
           sleep 2
           DISPLAY=:9 openbox &
           sleep 1
           DISPLAY=:9 picom --backend xrender &
           echo "DISPLAY=:9" >> "$GITHUB_ENV"
+
+      - name: Wayland
+        if: matrix.wayland
+        run: |
+          sudo apt-get install -y sway libwayland-egl1 libwayland-cursor0 libdecor-0-0
+          mkdir -m 700 "$RUNNER_TEMP/wayland"
+          cat > "$RUNNER_TEMP/sway" <<END
+          output * resolution 1280x720
+          default_border none
+          default_floating_border none
+          exec env > "$RUNNER_TEMP/wayland/environment"
+          END
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/wayland" WLR_BACKENDS=x11 WLR_RENDERER=pixman
+          sway --config "$RUNNER_TEMP/sway" > "$RUNNER_TEMP/sway.log" 2>&1 &
+          sleep 3
+          cat "$RUNNER_TEMP/sway.log"
+          grep -E "^(WAYLAND_DISPLAY|SWAYSOCK|XDG_RUNTIME_DIR)=" "$RUNNER_TEMP/wayland/environment" | tee -a "$GITHUB_ENV"
 
       - name: Keys and clicks for the game
         if: runner.os == 'macOS'
@@ -167,7 +190,7 @@ jobs:
             export "JAVA_${major}=${!name}"
           done
           python tools/play.py install ${{ matrix.version }}
-          python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar
+          python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar ${{ matrix.wayland && '--wayland' || '' }}
 
       - uses: actions/upload-artifact@v7
         if: always()

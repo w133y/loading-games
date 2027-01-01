@@ -25,6 +25,12 @@ final class Native {
     /** See {@link LoadingGames#windowShown}. */
     static native void windowShown();
 
+    /** See {@link LoadingGames#windowCloses}. */
+    static native void windowCloses();
+
+    /** See {@link LoadingGames#takesKeysOfGame}. */
+    static native boolean takesKeysOfGame();
+
     /** See {@link Progress}. */
     static native void progress(float value, String main, String detail);
 

@@ -5,6 +5,7 @@
   "client": [
     "GuiMixin",
     "LoadingOverlayMixin",
+    "MinecraftMixin",
     "TitleScreenMixin",
     "WindowMixin"
   ],

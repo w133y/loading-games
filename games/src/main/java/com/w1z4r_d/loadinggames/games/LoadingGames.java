@@ -74,6 +74,24 @@ public final class LoadingGames {
     }
 
     /**
+     * The game is about to close its window for good. Under Wayland the panel is a part of it and has
+     * to be gone before. Games that always use X11 do not need this.
+     */
+    public static void windowCloses() {
+        if (started) {
+            Native.windowCloses();
+        }
+    }
+
+    /**
+     * True when the panel has the keyboard, but the game window gets the same keys and has to ignore
+     * them. That is only so under Wayland.
+     */
+    public static boolean takesKeysOfGame() {
+        return started && Native.takesKeysOfGame();
+    }
+
+    /**
      * The loading screen has reached its end and starts to disappear.
      *
      * @param text the last words next to the full progress bar

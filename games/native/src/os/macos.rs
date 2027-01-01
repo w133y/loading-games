@@ -132,6 +132,15 @@ fn do_work(main: MainThreadMarker) -> bool {
     }
 }
 
+/// Only under Wayland the panel is a part of the game window.
+pub fn window_closes() -> bool {
+    false
+}
+
+pub fn takes_keys_of_game() -> bool {
+    false
+}
+
 /// The main thread is here for a moment, in the middle of loading the game. It opens the panel now
 /// and not at its next look at the events, which may be many seconds away.
 pub fn window_shown() {

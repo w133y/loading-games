@@ -6,7 +6,10 @@
 #[cfg_attr(target_os = "macos", path = "os/macos.rs")]
 mod system;
 
-pub use system::{Game, Shell, Waker, cycles, find_game, pause, prepare_thread, window_shown};
+pub use system::{
+    Game, Shell, Waker, cycles, find_game, pause, prepare_thread, takes_keys_of_game,
+    window_closes, window_shown,
+};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Key {

@@ -52,6 +52,10 @@ def main():
             entry = f"Copyright (c) {people(package) or 'the authors'}"
             entries.append((f"{package['name']} {package['version']}", "Apache-2.0 only", entry))
             continue
+        if package["license"] == "ISC":
+            text = (folder / "LICENSE").read_text(encoding="utf-8").strip()
+            entries.append((f"{package['name']} {package['version']}", "ISC", text))
+            continue
         if "MIT" not in package["license"]:
             raise SystemExit(f"{package['name']} is not under the MIT license: {package['license']}")
         files = [f for f in folder.iterdir() if re.fullmatch(r"(?i)license([-.]mit)?(\.md|\.txt)?", f.name)]
@@ -75,7 +79,8 @@ def main():
     text = (
         "The native libraries of this mod (loadinggames.dll, libloadinggames.so, libloadinggames.dylib)\n"
         "contain these libraries, some of them only on one system. All are used here under the MIT\n"
-        "license, except for those marked as Apache-2.0 only. Both texts are below the list.\n\n"
+        "license, except for those marked as Apache-2.0 only or ISC. The texts of the first two are\n"
+        "below the list.\n\n"
         f"{listed}\n\n\nMIT License\n\n{license}\n\n\n{apache}\n"
     )
     if "--check" in sys.argv:

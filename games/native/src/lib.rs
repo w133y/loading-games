@@ -22,7 +22,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use jni::EnvUnowned;
 use jni::errors::LogErrorAndDefault;
@@ -45,6 +45,15 @@ pub struct Shared {
     pub changed: bool,
     pub finish: Option<i32>,
     pub request: Option<Request>,
+    /// The game is about to close its window.
+    pub closing: bool,
+}
+
+impl Shared {
+    /// There is nothing to wait for.
+    pub fn is_over(&self) -> bool {
+        self.finish.is_some() || self.closing
+    }
 }
 
 pub struct Link {
@@ -72,6 +81,9 @@ impl Link {
 }
 
 static LINK: OnceLock<Link> = OnceLock::new();
+
+/// How long the game waits for the end of the panel when its window closes.
+const LAST_WORDS: Duration = Duration::from_secs(1);
 
 /// `loadinggames/latest.log` in the game folder. Failing to write it is never an error.
 pub struct Log {
@@ -126,7 +138,7 @@ fn start(options: Options) {
         let run = AssertUnwindSafe(|| window::run(link, &options, &mut log));
         let result = catch_unwind(run);
         link.set_open(false);
-        link.alive.store(false, Ordering::Relaxed);
+        link.alive.store(false, Ordering::Release);
         let problem = match result {
             Ok(Ok(())) => return,
             Ok(Err(error)) => error,
@@ -266,6 +278,32 @@ pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_windowShown<'
         Ok(())
     })
     .resolve::<LogErrorAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_windowCloses<'a>(
+    mut env: EnvUnowned<'a>,
+    _class: JClass<'a>,
+) {
+    env.with_env(|_| -> jni::errors::Result<()> {
+        if os::window_closes() && let Some(link) = LINK.get() {
+            link.update(|shared| shared.closing = true);
+            let start = Instant::now();
+            while link.alive.load(Ordering::Acquire) && start.elapsed() < LAST_WORDS {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+        Ok(())
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_takesKeysOfGame<'a>(
+    _env: EnvUnowned<'a>,
+    _class: JClass<'a>,
+) -> jboolean {
+    os::takes_keys_of_game()
 }
 
 #[unsafe(no_mangle)]
