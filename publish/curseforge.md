@@ -17,7 +17,7 @@
 
 ## Files
 
-Seven jars, built by GitHub Actions, not local builds: their hashes must match the release.
+Seven jars, built by GitHub Actions, not local builds: their hashes must match `SHA256SUMS.txt` of that build.
 
 | File `loadinggames-1.1.0+…` | Display name | Game versions | Mod loaders | Java |
 |---|---|---|---|---|

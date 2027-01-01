@@ -94,7 +94,7 @@ jobs:
           build() { ./gradlew assemble -Pnatives="$PWD/natives"; }
           build || (sleep 30; build)
 
-      # Published next to a release, so anyone can check that the files came from this build.
+      # So anyone can check that the published files came from this build.
       - name: Hashes
         run: cd build/libs && (sha256sum *.jar; cd ../../natives && sha256sum */*) | tee SHA256SUMS.txt
 
@@ -145,7 +145,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: |
-            build/play
+            build/play/*
             !build/play/games
           key: play-${{ matrix.version }}-${{ runner.os }}-${{ hashFiles('tools/play.py') }}
 
@@ -188,6 +188,7 @@ jobs:
             name="JAVA_HOME_${major}_${arch}"
             export "JAVA_${major}=${!name}"
           done
+          rm -rf build/play/games
           python tools/play.py install ${{ matrix.version }}
           python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar ${{ matrix.wayland && '--wayland' || '' }}
 

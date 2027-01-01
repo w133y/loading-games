@@ -19,6 +19,7 @@ import html
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -162,6 +163,8 @@ class Run:
         self.covers_icon = args.name.startswith("fabric") or args.name == "forge-26.4.1"
         self.folder = play.HOME / "games" / args.name
         self.folder.mkdir(parents=True, exist_ok=True)
+        # Another version of the mod may be in there.
+        shutil.rmtree(self.folder / "mods", ignore_errors=True)
         options = "".join(f"{key}:{value}\n" for key, value in OPTIONS.items())
         (self.folder / "options.txt").write_text(options, encoding="utf-8")
         self.log_file = self.folder / "loadinggames" / "latest.log"

@@ -106,7 +106,7 @@ Java can not draw a smooth game while Minecraft keeps it busy, so the games are 
 
 The library puts the games over the window of Minecraft and reads the mouse and the keyboard only while they are active. It does not use the network. Next to it in the `loadinggames` folder are your records, `scores.json`, and a short log, `latest.log`.
 
-The libraries are not signed, so an antivirus may be suspicious of them. The source code is in `games/native`, and every release is built from it by GitHub Actions. The hashes next to the release show that the files are the same.
+The libraries are not signed, so an antivirus may be suspicious of them. The source code is in `games/native`, and every release is built from it by GitHub Actions.
 
 ## Building
 
