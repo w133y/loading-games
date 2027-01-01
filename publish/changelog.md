@@ -1,1 +1,2 @@
-- More versions of Minecraft: 1.18.2 – 1.19.2, 1.20.6 – 1.21.11 and 26.1 – 26.4. The table in the description shows which mod loaders each of them works with
+- Minecraft 26.2: the game no longer pauses by itself in the middle of loading
+- Linux with Wayland, Minecraft 26.3 and newer: pressing Space right at the end of loading no longer opens Singleplayer
