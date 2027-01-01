@@ -15,18 +15,17 @@ RED = (239, 50, 61)
 # Left, top, width, height, how white. Later shapes cover earlier ones.
 SHAPES = [
     *((12, top, 1, 3, 0.35) for top in range(1, SIZE, 4)),
-    (8, 10, 2, 1, 0.45),
-    (7, 12, 3, 1, 0.6),
-    (8, 14, 2, 1, 0.45),
-    # The ball, a circle made of three rectangles.
-    (12, 9, 3, 7, 1),
-    (11, 10, 5, 5, 1),
-    (10, 11, 7, 3, 1),
+    # The trail of the ball, brighter and bigger towards it.
+    (6, 6, 2, 2, 0.25),
+    (7, 7, 2, 2, 0.4),
+    (8, 8, 3, 3, 0.6),
+    (9, 9, 3, 3, 0.8),
+    (10, 10, 4, 4, 1),
     (3, 3, 3, 10, 1),
     (19, 12, 3, 10, 1),
 ]
 FILES = {
-    "launchers/neoforge-1.21.1/src/main/resources/loadinggames.png": 200,
+    "launchers/common/resources/loadinggames.png": 200,
     "publish/icon.png": 400,
 }
 
