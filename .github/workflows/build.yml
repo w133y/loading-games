@@ -2,6 +2,8 @@ name: Build
 
 on:
   push:
+    # These do not change the mod.
+    paths-ignore: ['*.md', 'publish/**']
   pull_request:
   workflow_dispatch:
 
