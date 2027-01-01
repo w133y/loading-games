@@ -529,7 +529,11 @@ fn message_loop(
             continue;
         }
         let exists = if let Some(since) = window.lost {
-            window.find_again(since)
+            let open = window.find_again(since);
+            if window.lost.is_none() {
+                log.line(&format!("The game has another window, {:.1} s later", since.elapsed().as_secs_f32()));
+            }
+            open
         } else if game_changed && !window.follow() {
             window.lost = loading.then(Instant::now);
             loading

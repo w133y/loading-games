@@ -231,7 +231,7 @@ class Run:
 
 def watch(run):
     while run.loading():
-        time.sleep(2)
+        time.sleep(1)
         if run.read_log():
             run.picture()
     time.sleep(5)

@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "com.w1z4r_d.loadinggames.mixin.neoforge",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "EarlyWindowHandoffMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
