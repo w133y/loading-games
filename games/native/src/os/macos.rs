@@ -743,3 +743,27 @@ impl Drop for Shell {
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The panel thread looks at the mouse and the keys up to sixty times a second.
+    #[test]
+    fn a_look_at_the_input_takes_no_time() {
+        let mut input = Input::default();
+        let (place, layout) = (Place { density: 1.0, ..Place::default() }, Layout::default());
+        {
+            let mut inbox = inbox();
+            (inbox.has_keyboard, inbox.game_has_keyboard) = (true, true);
+        }
+        input.look(&place, &layout, &mut Vec::new());
+        let start = Instant::now();
+        for _ in 0..100 {
+            input.look(&place, &layout, &mut Vec::new());
+        }
+        let time = start.elapsed() / 100;
+        println!("One look takes {time:?}");
+        assert!(time < Duration::from_millis(2), "{time:?}");
+    }
+}

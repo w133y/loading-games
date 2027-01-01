@@ -112,10 +112,33 @@ struct Stats {
     frames: u32,
     long_frames: u32,
     longest: Duration,
+    /// How much later than it has to the thread gets to a frame.
+    waking: Times,
+    drawing: Times,
     playing: Share,
     idle: Share,
     /// Start of the current stretch of playing or idling.
     since: Option<(Instant, Cycles)>,
+}
+
+#[derive(Default)]
+struct Times {
+    count: u32,
+    sum: Duration,
+    longest: Duration,
+}
+
+impl Times {
+    fn add(&mut self, time: Duration) {
+        self.count += 1;
+        self.sum += time;
+        self.longest = self.longest.max(time);
+    }
+
+    fn describe(&self) -> String {
+        let ms = |time: Duration| time.as_secs_f32() * 1000.0;
+        format!("{:.1} ms (at most {:.1})", ms(self.sum / self.count.max(1)), ms(self.longest))
+    }
 }
 
 #[derive(Default)]
@@ -148,11 +171,13 @@ impl Stats {
 
     fn describe(&self, reason: &str, inputs: &os::Inputs) -> String {
         format!(
-            "Closed: {reason}. {} frames, {} late, longest {:.1} ms, CPU of one core while \
-             playing {}, while not playing {}, {} inputs, slowest {} ms",
+            "Closed: {reason}. {} frames, {} late, longest {:.1} ms, waking {}, drawing {}, CPU of \
+             one core while playing {}, while not playing {}, {} inputs, slowest {} ms",
             self.frames,
             self.long_frames,
             self.longest.as_secs_f32() * 1000.0,
+            self.waking.describe(),
+            self.drawing.describe(),
             self.playing.describe(),
             self.idle.describe(),
             inputs.count,
@@ -510,6 +535,7 @@ fn message_loop(
 
         let now = Instant::now();
         if animating && now >= next_frame {
+            stats.waking.add(now - next_frame);
             let due = ((now - grid).as_nanos() / STEP.as_nanos()) as u32;
             let behind = due.saturating_sub(steps);
             if !fade.is_some_and(|fade| fade.freezes()) {
@@ -550,7 +576,9 @@ fn message_loop(
             next_frame = grid + frame * (frames + 1);
         }
         if redraw && visible {
+            let start = Instant::now();
             window.draw();
+            stats.drawing.add(start.elapsed());
         }
     }
 }

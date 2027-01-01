@@ -40,7 +40,7 @@ jobs:
 
       - name: Test
         if: matrix.folder != 'macos-x64'
-        run: cargo test --locked --target ${{ matrix.target }}
+        run: cargo test --locked --target ${{ matrix.target }} -- --show-output
 
       # Without the first option the library would contain folder names of this computer.
       - name: Build
@@ -135,7 +135,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb openbox picom imagemagick libgl1-mesa-dri mesa-vulkan-drivers libxkbcommon0
+          sudo apt-get install -y xvfb openbox picom imagemagick libgl1-mesa-dri libegl1 libxkbcommon0
           Xvfb :9 -screen 0 1600x900x24 &
           sleep 2
           DISPLAY=:9 openbox &
@@ -152,12 +152,11 @@ jobs:
           done
           python tools/play.py install ${{ matrix.version }}
           python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar
+          python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar --no-pictures
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: pictures-${{ matrix.version }}-${{ matrix.system }}
-          path: |
-            build/smoke
-            build/play/games/*/logs/latest.log
-            build/play/games/*/console.log
+          # A single page, so it opens right in the browser.
+          path: build/smoke/*.html
+          archive: false
