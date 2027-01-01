@@ -121,7 +121,13 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
     let (x, y) = (lparam as i16 as i32, (lparam >> 16) as i16 as i32);
     match msg {
         WM_PAINT => {
-            unsafe { ValidateRect(hwnd, null()) };
+            // ValidateRect alone is not enough when another program takes a picture of the hidden
+            // panel: this message would then come again and again, forever.
+            let mut paint = PAINTSTRUCT::default();
+            unsafe {
+                BeginPaint(hwnd, &mut paint);
+                EndPaint(hwnd, &paint);
+            }
             push(Event::Redraw);
         }
         WM_ERASEBKGND => return 1,
