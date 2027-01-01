@@ -1,10 +1,18 @@
 Three small games to play while Minecraft is loading.
 
-![The games over the loading screen](https://raw.githubusercontent.com/w133y/loading-games/main/publish/clip.gif)
+![The games over the loading screen](https://raw.githubusercontent.com/w133y/loading-games/73d7a2f1eb6b7ba3d1c7916e55838d2eb6d64c77/publish/clip.gif)
 
-- **Ping Pong** against the computer
-- **Runner**: a baby zombie on a chicken that can flip gravity
-- **Bricks**: a wall that never ends
+**Ping Pong** against the computer
+
+![Ping Pong](https://raw.githubusercontent.com/w133y/loading-games/73d7a2f1eb6b7ba3d1c7916e55838d2eb6d64c77/publish/ping-pong.gif)
+
+**Runner**: a baby zombie on a chicken that can flip gravity
+
+![Runner](https://raw.githubusercontent.com/w133y/loading-games/73d7a2f1eb6b7ba3d1c7916e55838d2eb6d64c77/publish/runner.gif)
+
+**Bricks**: a wall that never ends
+
+![Bricks](https://raw.githubusercontent.com/w133y/loading-games/73d7a2f1eb6b7ba3d1c7916e55838d2eb6d64c77/publish/bricks.gif)
 
 The longer you play, the faster they get. Best scores are saved.
 
