@@ -17,17 +17,23 @@
 
 ## Files
 
-Seven jars, built by GitHub Actions, not local builds: their hashes must match `SHA256SUMS.txt` of that build.
+Thirteen jars, built by GitHub Actions, not local builds: their hashes must match `SHA256SUMS.txt` of that build.
 
-| File `loadinggames-1.1.0+…` | Display name | Game versions | Mod loaders | Java |
+| File `loadinggames-1.2.0+…` | Display name | Game versions | Mod loaders | Java |
 |---|---|---|---|---|
-| `fabric-1.20.1.jar` | Loading Games 1.1.0 (Fabric 1.20.1 – 1.21.8) | 1.20.1 – 1.20.6, 1.21.1 – 1.21.8 | Fabric | 17, 21 |
-| `fabric-26.4.1.jar` | Loading Games 1.1.0 (Fabric 26.4) | 26.4.1 | Fabric | 25 |
-| `forge-1.20.1.jar` | Loading Games 1.1.0 (Forge 1.20.1) | 1.20.1 | Forge, NeoForge | 17 |
-| `forge-1.21.1.jar` | Loading Games 1.1.0 (Forge 1.21.1) | 1.21.1 | Forge | 21 |
-| `forge-26.4.1.jar` | Loading Games 1.1.0 (Forge 26.4) | 26.4.1 | Forge | 25 |
-| `neoforge-1.21.1.jar` | Loading Games 1.1.0 (NeoForge 1.21.1 – 1.21.5) | 1.21.1 – 1.21.5 | NeoForge | 21 |
-| `neoforge-26.4.1.jar` | Loading Games 1.1.0 (NeoForge 26.4) | 26.4.1 | NeoForge | 25 |
+| `fabric-1.18.2.jar` | Loading Games 1.2.0 (Fabric 1.18.2 – 1.19.2) | 1.18.2, 1.19 – 1.19.2 | Fabric | 17 |
+| `fabric-1.20.1.jar` | Loading Games 1.2.0 (Fabric 1.20.1 – 1.21.8) | 1.20.1 – 1.20.6, 1.21 – 1.21.8 | Fabric | 17, 21 |
+| `fabric-1.21.9.jar` | Loading Games 1.2.0 (Fabric 1.21.9 – 1.21.11) | 1.21.9 – 1.21.11 | Fabric | 21 |
+| `fabric-26.1.jar` | Loading Games 1.2.0 (Fabric 26.1 – 26.4) | 26.1 – 26.4.1 | Fabric | 25 |
+| `forge-1.18.2.jar` | Loading Games 1.2.0 (Forge 1.18.2 – 1.19.2) | 1.18.2, 1.19 – 1.19.2 | Forge | 17 |
+| `forge-1.20.1.jar` | Loading Games 1.2.0 (Forge 1.20.1) | 1.20.1 | Forge, NeoForge | 17 |
+| `forge-1.20.6.jar` | Loading Games 1.2.0 (Forge 1.20.6 – 1.21.8) | 1.20.6, 1.21 – 1.21.8 | Forge | 21 |
+| `forge-1.21.9.jar` | Loading Games 1.2.0 (Forge 1.21.9 – 1.21.11) | 1.21.9 – 1.21.11 | Forge | 21 |
+| `forge-26.1.jar` | Loading Games 1.2.0 (Forge 26.1 – 26.2) | 26.1 – 26.2 | Forge | 25 |
+| `forge-26.3.jar` | Loading Games 1.2.0 (Forge 26.3 – 26.4) | 26.3 – 26.4.1 | Forge | 25 |
+| `neoforge-1.20.6.jar` | Loading Games 1.2.0 (NeoForge 1.20.6 – 1.21.8) | 1.20.6, 1.21 – 1.21.8 | NeoForge | 21 |
+| `neoforge-1.21.9.jar` | Loading Games 1.2.0 (NeoForge 1.21.9 – 1.21.11) | 1.21.9 – 1.21.11 | NeoForge | 21 |
+| `neoforge-26.1.jar` | Loading Games 1.2.0 (NeoForge 26.1 – 26.4) | 26.1 – 26.4.1 | NeoForge | 25 |
 
 The same for all of them:
 

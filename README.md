@@ -36,13 +36,13 @@ Download the jar for your version from [CurseForge](https://www.curseforge.com/m
 
 | | Minecraft |
 |---|---|
-| NeoForge | 1.20.1 (take the Forge file), 1.21.1 – 1.21.5, 26.4.1 |
-| Forge | 1.20.1, 1.21.1, 26.4.1 |
-| Fabric | 1.20.1 – 1.20.6, 1.21.1 – 1.21.8, 26.4.1 |
+| NeoForge | 1.20.1 (take the Forge file), 1.20.6 – 1.21.11, 26.1 – 26.4 |
+| Forge | 1.18.2 – 1.19.2, 1.20.1, 1.20.6 – 1.21.11, 26.1 – 26.4 |
+| Fabric | 1.18.2 – 1.19.2, 1.20.1 – 1.21.11, 26.1 – 26.4 |
 
 A file is named after the oldest version it works with. Servers don't need the mod, and Fabric API isn't needed either.
 
-It runs on 64-bit Windows, on macOS and on 64-bit Linux, both Intel and ARM (glibc 2.28 or newer, X11 or Wayland). On Fabric and Forge 26.4.1 the games show up a bit later, because there is no window to draw on before that.
+It runs on 64-bit Windows, on macOS and on 64-bit Linux, both Intel and ARM (glibc 2.28 or newer, X11 or Wayland). On Fabric, and on Forge 1.18.2 – 1.19.2 and 26.3 or newer, the games show up a bit later, because there is no window to draw on before that.
 
 ## Controls
 

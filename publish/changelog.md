@@ -1,3 +1,1 @@
-- Works on Linux, with X11 and with Wayland, and on macOS
-- Forge and Fabric besides NeoForge
-- Minecraft 1.20.1 to 1.21.8 and 26.4, see the table in the description
+- More versions of Minecraft: 1.18.2 – 1.19.2, 1.20.6 – 1.21.11 and 26.1 – 26.4. The table in the description shows which mod loaders each of them works with
