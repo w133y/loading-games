@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "package": "com.w1z4r_d.loadinggames.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GuiMixin",
+    "LoadingOverlayMixin",
+    "TitleScreenMixin",
+    "WindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

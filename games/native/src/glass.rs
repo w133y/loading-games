@@ -1,15 +1,9 @@
 //! The panel without its background: only the game itself over the loading screen.
 //!
-//! LWA_COLORKEY could leave out one color, but clicks on that color would go to the window below.
-//! So this kind of panel gives Windows a picture with transparency, and only the part of it that
+//! The windows of all systems get a picture with transparency for this, and only the part of it that
 //! has changed: the processor has to copy these pixels.
 
 use std::ops::Range;
-use std::ptr::{null, null_mut};
-
-use windows_sys::Win32::Foundation::*;
-use windows_sys::Win32::Graphics::Gdi::*;
-use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use crate::canvas::Canvas;
 use crate::panel::{HEIGHT, WIDTH};
@@ -20,81 +14,46 @@ const H: usize = HEIGHT as usize;
 const STRIDE: usize = W + 2;
 const OPAQUE: u32 = 0xFF000000;
 /// Can not be seen, but the window still gets the clicks. They fall through where alpha is 0.
-const NOTHING: u32 = 0x01000000;
+pub const NOTHING: u32 = 0x01000000;
 
-/// A part of the picture in panel pixels.
-struct Area {
-    x: Range<usize>,
-    y: Range<usize>,
+/// A part of the picture.
+#[derive(Debug, PartialEq)]
+pub struct Area {
+    pub x: Range<usize>,
+    pub y: Range<usize>,
 }
 
 pub struct Glass {
     background: u32,
     /// What was drawn last time.
     picture: Vec<u32>,
-    surface: Option<Surface>,
-    opacity: u8,
 }
 
 impl Glass {
     pub fn new(background: u32) -> Self {
-        Glass { background, picture: vec![background; STRIDE * (H + 2)], surface: None, opacity: 0 }
+        Glass { background, picture: vec![background; STRIDE * (H + 2)] }
     }
 
-    pub fn show(&mut self, hwnd: HWND, canvas: &Canvas, scale: i32, opacity: f32) {
-        let changed = self.render(canvas, scale);
-        let opacity = (opacity * 255.0) as u8;
-        let faded = std::mem::replace(&mut self.opacity, opacity) != opacity;
-        let Some(surface) = &self.surface else { return };
-        if changed.is_none() && !faded {
-            return;
-        }
-        let size = SIZE { cx: WIDTH * scale, cy: HEIGHT * scale };
-        let origin = POINT::default();
-        let blend = BLENDFUNCTION {
-            BlendOp: AC_SRC_OVER as u8,
-            BlendFlags: 0,
-            SourceConstantAlpha: opacity,
-            AlphaFormat: AC_SRC_ALPHA as u8,
-        };
-        let info = UPDATELAYEREDWINDOWINFO {
-            cbSize: size_of::<UPDATELAYEREDWINDOWINFO>() as u32,
-            hdcDst: null_mut(),
-            pptDst: null(),
-            psize: &size,
-            hdcSrc: surface.dc,
-            pptSrc: &origin,
-            crKey: 0,
-            pblend: &blend,
-            dwFlags: ULW_ALPHA,
-            prcDirty: match &changed {
-                Some(part) if !faded => part,
-                _ => null(),
-            },
-        };
-        unsafe { UpdateLayeredWindowIndirect(hwnd, &info) };
-    }
-
-    /// Returns the part of the window that has changed.
-    fn render(&mut self, canvas: &Canvas, scale: i32) -> Option<RECT> {
-        let mut area = self.take(canvas);
-        if self.surface.as_ref().is_none_or(|surface| surface.scale != scale) {
-            self.surface = None; // The old one is freed first.
-            self.surface = Surface::new(scale);
-            area = Some(Area { x: 0..W, y: 0..H });
-        }
-        let (Some(area), Some(surface)) = (area, &mut self.surface) else { return None };
-
-        let size = scale as usize;
-        let columns = area.x.start * size..area.x.end * size;
-        let lines = surface.pixels().chunks_exact_mut(W * size * size);
+    /// Draws into a picture that is `scale` times as big as the panel, 0xAARRGGBB with the colors
+    /// multiplied by alpha. An unknown picture is drawn whole. Returns what has changed in it.
+    pub fn render(
+        &mut self,
+        canvas: &Canvas,
+        scale: usize,
+        pixels: &mut [u32],
+        known: bool,
+    ) -> Option<Area> {
+        let changed = self.take(canvas);
+        let area = if known { changed? } else { Area { x: 0..W, y: 0..H } };
+        let columns = area.x.start * scale..area.x.end * scale;
+        let lines = pixels.chunks_exact_mut(W * scale * scale);
         for (y, lines) in lines.enumerate().take(area.y.end).skip(area.y.start) {
             // Rows of the copy are shifted by its border, so these are the one above, this one and
             // the one below.
             let rows = [y, y + 1, y + 2]
                 .map(|row| &self.picture[row * STRIDE + area.x.start..row * STRIDE + area.x.end + 2]);
-            let (first, others) = lines.split_at_mut(W * size);
-            for (i, output) in first[columns.clone()].chunks_exact_mut(size).enumerate() {
+            let (first, others) = lines.split_at_mut(W * scale);
+            for (i, output) in first[columns.clone()].chunks_exact_mut(scale).enumerate() {
                 let is_ink = |pixel: &u32| *pixel != self.background;
                 let pixel = rows[1][i + 1];
                 output.fill(if is_ink(&pixel) {
@@ -106,16 +65,11 @@ impl Glass {
                     NOTHING
                 });
             }
-            for other in others.chunks_exact_mut(W * size) {
+            for other in others.chunks_exact_mut(W * scale) {
                 other[columns.clone()].copy_from_slice(&first[columns.clone()]);
             }
         }
-        Some(RECT {
-            left: columns.start as i32,
-            top: area.y.start as i32 * scale,
-            right: columns.end as i32,
-            bottom: area.y.end as i32 * scale,
-        })
+        Some(Area { x: columns, y: area.y.start * scale..area.y.end * scale })
     }
 
     /// Copies the new picture. Returns the changed part together with the outline around it.
@@ -143,49 +97,6 @@ impl Glass {
     }
 }
 
-/// The scaled picture in memory that Windows can read.
-struct Surface {
-    dc: HDC,
-    bitmap: HBITMAP,
-    pixels: *mut u32,
-    scale: i32,
-}
-
-impl Surface {
-    fn new(scale: i32) -> Option<Self> {
-        if scale < 1 {
-            return None;
-        }
-        let info = crate::window::bitmap_info(WIDTH * scale, HEIGHT * scale);
-        let mut pixels = null_mut();
-        unsafe {
-            let bitmap =
-                CreateDIBSection(null_mut(), &info, DIB_RGB_COLORS, &mut pixels, null_mut(), 0);
-            if bitmap.is_null() {
-                return None;
-            }
-            let dc = CreateCompatibleDC(null_mut());
-            SelectObject(dc, bitmap);
-            Some(Surface { dc, bitmap, pixels: pixels.cast(), scale })
-        }
-    }
-
-    fn pixels(&mut self) -> &mut [u32] {
-        let length = W * H * (self.scale * self.scale) as usize;
-        unsafe { std::slice::from_raw_parts_mut(self.pixels, length) }
-    }
-}
-
-impl Drop for Surface {
-    fn drop(&mut self) {
-        // The bitmap can not be deleted while the DC holds it.
-        unsafe {
-            DeleteDC(self.dc);
-            DeleteObject(self.bitmap);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,8 +109,9 @@ mod tests {
         canvas.fill(10, 20, 2, 1, RED.foreground);
         canvas.fill(0, 0, 1, 1, RED.muted);
         let mut glass = Glass::new(RED.background);
-        assert!(glass.render(&canvas, 2).is_some());
-        let mut at = |x: usize, y: usize| glass.surface.as_mut().unwrap().pixels()[y * 2 * W + x];
+        let mut pixels = vec![0; W * H * 4];
+        assert!(glass.render(&canvas, 2, &mut pixels, false).is_some());
+        let at = |x: usize, y: usize| pixels[y * 2 * W + x];
         for (x, y) in [(20, 40), (21, 41), (23, 40)] {
             assert_eq!(at(x, y), 0xFFFFFFFF, "{x} {y}");
         }
@@ -209,7 +121,7 @@ mod tests {
         for (x, y) in [(17, 40), (26, 40), (20, 37), (20, 44), (4, 0)] {
             assert_eq!(at(x, y), NOTHING, "{x} {y}");
         }
-        assert!(glass.render(&canvas, 2).is_none(), "the same picture needs no work");
+        assert_eq!(glass.render(&canvas, 2, &mut pixels, true), None, "the same picture needs no work");
     }
 
     #[test]
@@ -218,17 +130,15 @@ mod tests {
             let mut panel = crate::panel::tests::autoplaying(game);
             let mut canvas = Canvas::new(WIDTH, HEIGHT);
             let mut glass = Glass::new(RED.background);
+            let [mut pixels, mut expected] = [(); 2].map(|_| vec![0; W * H * 9]);
             panel.action();
             for step in 0..600 {
                 panel.step();
                 panel.draw(&mut canvas);
-                glass.render(&canvas, 3);
+                glass.render(&canvas, 3, &mut pixels, step > 0);
                 if step % 20 == 0 {
-                    let mut whole = Glass::new(RED.background);
-                    whole.render(&canvas, 3);
-                    let [new, old] =
-                        [&mut whole, &mut glass].map(|glass| glass.surface.as_mut().unwrap().pixels());
-                    assert!(new == old, "game {game}, step {step}");
+                    Glass::new(RED.background).render(&canvas, 3, &mut expected, false);
+                    assert!(pixels == expected, "game {game}, step {step}");
                 }
             }
         }

@@ -10,13 +10,20 @@ The games stay smooth while the game itself is frozen, because they run in a win
 
 ## Requirements
 
-| | |
-|---|---|
-| Minecraft | 1.21.1 |
-| Mod loader | NeoForge 21.1 |
-| System | Windows 10 or 11, 64-bit |
+| Minecraft | NeoForge | Forge | Fabric |
+|---|---|---|---|
+| 1.20.1 | use the jar for Forge | `forge-1.20.1` | `fabric-1.20.1` |
+| 1.20.2 – 1.20.6 | – | – | `fabric-1.20.1` |
+| 1.21.1 | `neoforge-1.21.1` | `forge-1.21.1` | `fabric-1.20.1` |
+| 1.21.2 – 1.21.5 | `neoforge-1.21.1` | – | `fabric-1.20.1` |
+| 1.21.6 – 1.21.8 | – | – | `fabric-1.20.1` |
+| 26.4 | `neoforge-26.4.1` | `forge-26.4.1` | `fabric-26.4.1` |
 
-On any other system the mod does nothing. It is only for the client: servers do not need it.
+The names are the ends of the file names. A jar is named after the oldest version that it works with. Fabric API is not needed.
+
+The mod runs on 64-bit Windows 10 and 11. On any other system it does nothing. It is only for the client: servers do not need it.
+
+NeoForge, and Forge before 26, open their loading window at once, so the games are there from the first second. With Fabric and Forge 26 there is no window until the mods are initialized, and the games start together with the window of the game.
 
 ## Installation
 
@@ -85,6 +92,8 @@ Measured with a modpack of 79 mods on a Ryzen 7 5800H:
 - With somebody playing the whole time the loading took 72.8 s instead of 70.5 s.
 - The games used 1.2 to 1.6% of one processor core.
 
+Without other mods, and with somebody playing the whole time, the loading takes 0.3 to 0.7 s longer, depending on the version and the mod loader.
+
 ## Why is there a DLL inside?
 
 Java can not draw a smooth game while Minecraft keeps it busy, so the games are written in Rust. The jar contains `loadinggames.dll`. The mod unpacks it into `loadinggames/cache` in the game folder and loads it from there.
@@ -95,16 +104,18 @@ The library is not signed, so an antivirus may be suspicious of it. The source c
 
 ## Building
 
-Needed: JDK 21 and Rust with the MSVC toolchain.
+Needed: JDK 25 for Gradle itself, JDK 17 and 21 for the older versions of Minecraft, and Rust. On Windows Rust needs the MSVC toolchain.
 
 ```
 ./gradlew assemble
 ```
 
-The jar appears in `build/libs`.
+The jars appear in `build/libs`. Each contains the library for the system that it was built on; the jars of a release contain all of them.
 
 - `games/` holds the games. It knows nothing about Minecraft versions and mod loaders.
-- `launchers/` holds one small module for every version and mod loader. It tells the games when to start, how far the loading is and where there is room on the screen. To support another version, implement `Launcher` in a new folder there.
+- `launchers/` holds one small module for every version and mod loader. It tells the games when to start, how far the loading is and where there is room on the screen. To support another version, implement `Launcher` in a new folder there. What several of them need is in `launchers/common`.
+
+`tools/play.py` installs any of the supported versions into `build/play` and starts it with the mod, `tools/smoke.py` lets the mod play by itself and tells whether it worked, and `tools/bench.py` compares the load time with and without the mod.
 
 ## License
 

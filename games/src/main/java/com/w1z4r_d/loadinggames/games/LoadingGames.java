@@ -28,16 +28,17 @@ public final class LoadingGames {
      */
     public static void start(Launcher launcher) {
         try {
-            if (started || !isSupported()) {
-                return;
+            var library = nativeLibrary();
+            if (started || LoadingGames.class.getResource(library) == null) {
+                return; // Already running, or not made for this system.
             }
             config = Config.load(launcher.configDir().resolve("loadinggames.toml"));
             if (!config.enabled()) {
                 return;
             }
-            var library = BundledFiles.unpack(
-                    launcher.gameDir(), "/natives/windows-x64/loadinggames.dll", "loadinggames", ".dll");
-            System.load(library.toAbsolutePath().toString());
+            var file = BundledFiles.unpack(
+                    launcher.gameDir(), library, "loadinggames", library.substring(library.lastIndexOf('.')));
+            System.load(file.toAbsolutePath().toString());
 
             var options = readOptions(launcher.gameDir());
             var screen = launcher.screen();
@@ -121,9 +122,17 @@ public final class LoadingGames {
         return colors[1] != ThemeColors.NOT_SET ? colors[1] : 0xFFFFFF;
     }
 
-    private static boolean isSupported() {
-        return System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows")
-                && System.getProperty("os.arch").equals("amd64");
+    /** The jar has one for every system that the games run on. */
+    private static String nativeLibrary() {
+        var system = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        var processor = switch (System.getProperty("os.arch")) {
+            case "amd64", "x86_64" -> "x64";
+            case "aarch64", "arm64" -> "arm64";
+            default -> System.getProperty("os.arch");
+        };
+        return system.startsWith("windows") ? "/natives/windows-" + processor + "/loadinggames.dll"
+                : system.startsWith("mac") ? "/natives/macos-" + processor + "/libloadinggames.dylib"
+                : "/natives/linux-" + processor + "/libloadinggames.so";
     }
 
     private static List<String> readOptions(Path gameDir) {

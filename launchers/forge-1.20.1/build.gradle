@@ -1,0 +1,25 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.152'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+apply from: rootProject.file('launchers/common/two-part-jar.gradle')
+
+sourceSets {
+    early.java.srcDir rootProject.file('launchers/common/early-forge')
+    main.java.srcDir rootProject.file('launchers/common/client-forge')
+}
+
+legacyForge {
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        disableRecompilation = true
+    }
+    addModdingDependenciesTo sourceSets.early
+}
+
+// This version runs with the intermediate names of Forge.
+tasks.named('reobfJar') { enabled = false } // for the usual jar, which is not built
+finishedInnerJar = obfuscation.reobfuscate(tasks.named('innerJar'), sourceSets.main)

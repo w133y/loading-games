@@ -1,0 +1,30 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+apply from: rootProject.file('launchers/common/two-part-jar.gradle')
+
+sourceSets {
+    early.java.srcDir rootProject.file('launchers/common/early-forge')
+    main.java.srcDir rootProject.file('launchers/common/client-forge')
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    var forge = minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+    compileOnly forge
+    earlyCompileOnly forge
+}

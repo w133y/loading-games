@@ -1,0 +1,52 @@
+plugins {
+    id 'java'
+    id 'net.fabricmc.fabric-loom-remap' version '1.19.7'
+}
+
+version = "${mod_version}+${project.name}"
+base.archivesName = 'loadinggames'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main {
+    java.srcDir rootProject.file('launchers/common/client')
+    java.srcDir rootProject.file('launchers/common/window')
+    resources.srcDir rootProject.file('launchers/common/resources')
+}
+
+configurations {
+    games { transitive = false }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    games project(':games')
+    compileOnly project(':games')
+    // Fabric has no library for the settings file.
+    include "com.electronwill.night-config:core:${night_config_version}"
+    include "com.electronwill.night-config:toml:${night_config_version}"
+}
+
+compileJava {
+    options.release = 17 // Minecraft 1.20.1 runs on it.
+}
+
+processResources {
+    var properties = [version: project.version]
+    inputs.properties properties
+    filesMatching('fabric.mod.json') { expand properties }
+}
+
+jar {
+    from(configurations.games.elements.map { jars -> jars.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from rootProject.file('LICENSE')
+    from(rootProject.file('licenses')) { into 'licenses' }
+}
+
+tasks.named('remapJar') {
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+}

@@ -12,6 +12,8 @@ crate-type = ["cdylib"]
 [dependencies]
 jni = "0.22.5"
 png = { version = "0.18.1", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -26,6 +28,20 @@ windows-sys = { version = "0.101.0", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1.7", default-features = false, features = ["event", "std", "time"] }
+x11rb = { version = "0.14.0", features = ["render", "xkb"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+dispatch2 = "0.3.1"
+objc2 = "0.6.5"
+objc2-app-kit = "0.3.2"
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = "0.3.2"
+objc2-foundation = "0.3.2"
+objc2-quartz-core = "0.3.2"
 
 [profile.release]
 # "unwind" is required: with "abort" a bug in the minigame would kill the whole game.

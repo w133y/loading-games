@@ -3,34 +3,17 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.152'
 }
 
-version = "${mod_version}+neoforge-${minecraft_version}"
-base.archivesName = 'loadinggames'
-
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+apply from: rootProject.file('launchers/common/two-part-jar.gradle')
+
 sourceSets {
-    early       // NeoForge service, runs before the loading window exists
-    benchmark   // measures the load time, never shipped
-    launch      // empty, see the client run below
-}
-
-configurations {
-    games { transitive = false }
-}
-
-// The mod calls the early classes and the games directly: at runtime they are in a parent module
-// layer.
-dependencies {
-    games project(':games')
-    earlyCompileOnly project(':games')
-    compileOnly project(':games')
-    compileOnly sourceSets.early.output
+    launch  // empty, see the client run below
 }
 
 neoForge {
     version = neoforge_version
     addModdingDependenciesTo sourceSets.early
-    addModdingDependenciesTo sourceSets.benchmark
     addModdingDependenciesTo sourceSets.launch
 
     runs {
@@ -46,77 +29,10 @@ neoForge {
     }
 }
 
-processResources {
-    var properties = [version: project.version]
-    inputs.properties properties
-    filesMatching('META-INF/neoforge.mods.toml') { expand properties }
-}
-
-// The regular mod. It goes inside the main jar as a usual Jar-in-Jar, see ModLocator.
-var innerJar = tasks.register('innerJar', Jar) {
-    archiveFileName = 'loadinggames-mod.jar'
-    destinationDirectory = layout.buildDirectory.dir('inner')
-    from sourceSets.main.output
-    manifest.attributes 'Automatic-Module-Name': 'loadinggames'
-}
-
-var innerJarMetadata = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: [[
-        identifier: [group: 'com.w1z4r_d', artifact: 'loadinggames'],
-        version: [range: "[${project.version},)", artifactVersion: "${project.version}"],
-        path: 'META-INF/jarjar/loadinggames-mod.jar',
-        isObfuscated: false,
-]]]))
-
-// modJar is the real result, a jar with only the regular mod would be misleading.
-tasks.named('jar') { enabled = false }
-
-var modJar = tasks.register('modJar', Jar) {
-    group = 'build'
-    description = 'The jar that players put into the mods folder.'
-    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
-    from(configurations.games.elements.map { jars -> jars.collect { zipTree(it) } }) {
-        exclude 'META-INF/MANIFEST.MF'
-    }
-    from sourceSets.early.output
-    into('META-INF/jarjar') {
-        from innerJar
-        from(resources.text.fromString(innerJarMetadata)) { rename { 'metadata.json' } }
-    }
-    from rootProject.file('LICENSE')
-    from(rootProject.file('licenses')) { into 'licenses' }
-    manifest.attributes 'Automatic-Module-Name': 'loadinggames.early', 'Implementation-Version': project.version
-}
-
-var benchmarkJar = tasks.register('benchmarkJar', Jar) {
-    archiveClassifier = 'benchmark'
-    from sourceSets.benchmark.output
-}
-
-tasks.named('assemble') { dependsOn modJar }
-
 tasks.register('installToRun', Copy) {
     description = 'Puts the built jar into run/mods.'
-    from modJar
+    from tasks.named('modJar')
     into rootProject.file('run/mods')
     rename { 'loadinggames.jar' }
 }
 tasks.named('runClient') { dependsOn 'installToRun' }
-
-// Everything tools/bench.py needs to start the game without Gradle in the way.
-tasks.register('benchmarkSetup') {
-    dependsOn 'prepareClientRun', modJar, benchmarkJar
-    // A closure, because a provider made from the task would make Gradle start the game first.
-    var classpath = { tasks.getByName('runClient').classpathProvider }
-    var java = javaToolchains.launcherFor(project.java.toolchain)
-    var dir = layout.buildDirectory.dir('benchmark')
-    var jars = [modJar.flatMap { it.archiveFile }, benchmarkJar.flatMap { it.archiveFile }]
-    inputs.files(classpath, jars)
-    outputs.dir dir
-    doLast {
-        var out = dir.get().asFile
-        new File(out, 'java.txt').text = java.get().executablePath.asFile.path
-        new File(out, 'classpath.txt').text = classpath().asPath
-        new File(out, 'mod.txt').text = jars[0].get().asFile.path
-        new File(out, 'benchmark-mod.txt').text = jars[1].get().asFile.path
-    }
-}

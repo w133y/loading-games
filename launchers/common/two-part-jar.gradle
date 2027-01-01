@@ -1,0 +1,78 @@
+// Forge and NeoForge load either the early services of a jar or the mod in it, never both. So the
+// jar for the players has the services and the games, and the regular mod is a jar inside of it.
+
+version = "${mod_version}+${project.name}"
+base.archivesName = 'loadinggames'
+
+var common = rootProject.file('launchers/common')
+
+sourceSets {
+    early {     // runs together with the loading window, before Minecraft
+        java.srcDir "${common}/early"
+    }
+    main {
+        java.srcDir "${common}/client"
+        resources.srcDir "${common}/resources"
+    }
+}
+
+configurations {
+    games { transitive = false }
+}
+
+// The mod calls the early classes and the games directly: at runtime they are in a parent module
+// layer.
+dependencies {
+    games project(':games')
+    earlyCompileOnly project(':games')
+    compileOnly project(':games')
+    compileOnly sourceSets.early.output
+}
+
+processResources {
+    var properties = [version: project.version]
+    inputs.properties properties
+    filesMatching('META-INF/*mods.toml') { expand properties }
+}
+
+// It goes inside the main jar as a usual Jar-in-Jar, see ModLocator.
+tasks.register('innerJar', Jar) {
+    archiveFileName = 'loadinggames-mod.jar'
+    destinationDirectory = layout.buildDirectory.dir('inner')
+    from sourceSets.main.output
+    manifest.attributes 'Automatic-Module-Name': 'loadinggames'
+}
+
+var innerJarMetadata = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: [[
+        identifier: [group: 'com.w1z4r_d', artifact: 'loadinggames'],
+        version: [range: "[${project.version},)", artifactVersion: "${project.version}"],
+        path: 'META-INF/jarjar/loadinggames-mod.jar',
+        isObfuscated: false,
+]]]))
+
+// modJar is the real result, a jar with only the regular mod would be misleading.
+tasks.named('jar') { enabled = false }
+
+ext.finishedInnerJar = objects.property(Object).convention(tasks.named('innerJar'))
+
+tasks.register('modJar', Jar) {
+    group = 'build'
+    description = 'The jar that players put into the mods folder.'
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+    from(configurations.games.elements.map { jars -> jars.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from sourceSets.early.output
+    into('META-INF/jarjar') {
+        from(finishedInnerJar) { rename { 'loadinggames-mod.jar' } }
+        from(resources.text.fromString(innerJarMetadata)) { rename { 'metadata.json' } }
+    }
+    from rootProject.file('LICENSE')
+    from(rootProject.file('licenses')) {
+        into 'licenses'
+        exclude 'Night-Config*' // Only in the jars for Fabric.
+    }
+    manifest.attributes 'Automatic-Module-Name': 'loadinggames.early', 'Implementation-Version': project.version
+}
+
+tasks.named('assemble') { dependsOn 'modJar' }

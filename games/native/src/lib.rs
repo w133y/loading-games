@@ -7,6 +7,7 @@ mod font;
 mod fx;
 mod game;
 mod glass;
+mod os;
 mod panel;
 mod pong;
 mod runner;
@@ -27,8 +28,6 @@ use jni::EnvUnowned;
 use jni::errors::LogErrorAndDefault;
 use jni::objects::{JClass, JIntArray, JObjectArray, JString};
 use jni::sys::{jboolean, jfloat, jint};
-use windows_sys::Win32::Foundation::HANDLE;
-use windows_sys::Win32::System::Threading::{CreateEventW, SetEvent};
 
 /// What the title screen asks for after the loading.
 pub enum Request {
@@ -50,8 +49,7 @@ pub struct Shared {
 
 pub struct Link {
     shared: Mutex<Shared>,
-    /// Auto-reset event, stored as a number because raw handles are not `Sync`.
-    wake: usize,
+    pub waker: os::Waker,
     /// The window thread is running, so the panel can be opened again.
     alive: AtomicBool,
     /// The panel can be seen.
@@ -67,13 +65,9 @@ impl Link {
         self.shared.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn wake_event(&self) -> HANDLE {
-        self.wake as HANDLE
-    }
-
     fn update(&self, change: impl FnOnce(&mut Shared)) {
         change(&mut self.lock());
-        unsafe { SetEvent(self.wake_event()) };
+        self.waker.wake();
     }
 }
 
@@ -114,23 +108,17 @@ pub struct Options {
 }
 
 fn start(options: Options) {
-    let wake = unsafe { CreateEventW(std::ptr::null(), 0, 0, std::ptr::null()) };
-    if wake.is_null() {
-        return;
+    let Some(waker) = os::Waker::new() else { return };
+    let link = Link {
+        shared: Mutex::default(),
+        waker,
+        alive: AtomicBool::new(true),
+        open: AtomicBool::new(true),
+    };
+    if LINK.set(link).is_err() {
+        return; // Already started.
     }
-    let mut first = false;
-    let link = LINK.get_or_init(|| {
-        first = true;
-        Link {
-            shared: Mutex::default(),
-            wake: wake as usize,
-            alive: AtomicBool::new(true),
-            open: AtomicBool::new(true),
-        }
-    });
-    if !first {
-        return;
-    }
+    let Some(link) = LINK.get() else { return };
     let mut log =
         Log { file: File::create(options.data_dir.join("latest.log")).ok(), start: Instant::now() };
     let body = move || {

@@ -1,0 +1,21 @@
+modLoader = "javafml"
+loaderVersion = "[52,)"
+license = "MIT"
+clientSideOnly = true
+
+[[mods]]
+modId = "loadinggames"
+version = "${version}"
+displayName = "Loading Games"
+authors = "w1z4r_d"
+logoFile = "loadinggames.png"
+logoBlur = false
+description = "Minigames to play while Minecraft is loading: Ping Pong, Runner and Bricks."
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.loadinggames]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "CLIENT"

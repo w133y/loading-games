@@ -22,16 +22,31 @@ compileJava {
     options.release = 17 // Minecraft 1.20.1 runs on it.
 }
 
+// The library for the computer that runs the build. GitHub Actions builds all of them and gives their
+// folder here: -Pnatives=<folder>, with windows-x64/loadinggames.dll and so on inside.
+var givenNatives = providers.gradleProperty('natives')
+
+var system = org.gradle.internal.os.OperatingSystem.current()
+var arm = System.getProperty('os.arch') == 'aarch64'
+var library = system.getSharedLibraryName('loadinggames')
+var (rustTarget, folder) = system.isWindows() ? ['x86_64-pc-windows-msvc', 'windows-x64']
+        : system.isMacOsX() ? [arm ? 'aarch64-apple-darwin' : 'x86_64-apple-darwin', arm ? 'macos-arm64' : 'macos-x64']
+        : [arm ? 'aarch64-unknown-linux-gnu' : 'x86_64-unknown-linux-gnu', arm ? 'linux-arm64' : 'linux-x64']
+
 var buildNative = tasks.register('buildNative', Exec) {
     workingDir 'native' // .cargo/config.toml is found from here
     // Without this the library would contain folder names of the computer that has built it.
     var cargoHome = System.getenv('CARGO_HOME') ?: "${System.getProperty('user.home')}${File.separator}.cargo"
     commandLine 'cargo', 'build', '--release', '--locked', '--config',
-            "target.x86_64-pc-windows-msvc.rustflags=['--remap-path-prefix=${cargoHome}=cargo']"
+            "target.${rustTarget}.rustflags=['--remap-path-prefix=${cargoHome}=cargo']"
     inputs.files fileTree('native') { exclude 'target' }
-    outputs.file 'native/target/release/loadinggames.dll'
+    outputs.file "native/target/release/${library}"
 }
 
 processResources {
-    from(buildNative) { into 'natives/windows-x64' }
+    if (givenNatives.present) {
+        from(givenNatives) { into 'natives' }
+    } else {
+        from(buildNative) { into "natives/${folder}" }
+    }
 }

@@ -25,7 +25,7 @@ public final class ModLocator implements IModFileCandidateLocator {
                     FMLPaths.GAMEDIR.get(), "/META-INF/jarjar/loadinggames-mod.jar", "loadinggames-mod", ".jar");
             pipeline.addPath(jar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.WARN_ALWAYS);
         } catch (IOException | RuntimeException e) {
-            // Without the inner mod the panel still closes, see NeoForgeLauncher.watchOverlay.
+            // Without the inner mod the panel still closes, see EarlyWindowLauncher.
             LOGGER.error("Could not unpack the inner mod", e);
         }
     }
