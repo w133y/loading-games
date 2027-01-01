@@ -43,6 +43,11 @@ impl Waker {
     }
 }
 
+pub use std::thread::sleep as pause;
+
+/// Only macOS needs the main thread.
+pub fn window_shown() {}
+
 /// Only root may raise the priority of a thread, and Linux wakes a mostly sleeping one in time.
 pub fn prepare_thread() {}
 

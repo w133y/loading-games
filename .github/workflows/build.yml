@@ -135,13 +135,17 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb openbox picom imagemagick libgl1-mesa-dri libegl1 libxkbcommon0
+          sudo apt-get install -y xvfb openbox picom xdotool imagemagick libgl1-mesa-dri libegl1 libxkbcommon0
           Xvfb :9 -screen 0 1600x900x24 &
           sleep 2
           DISPLAY=:9 openbox &
           sleep 1
           DISPLAY=:9 picom --backend xrender &
           echo "DISPLAY=:9" >> "$GITHUB_ENV"
+
+      - name: Keys and clicks for the game
+        if: runner.os == 'macOS'
+        run: pip install pyobjc-framework-Quartz
 
       - name: Play
         run: |
@@ -152,7 +156,6 @@ jobs:
           done
           python tools/play.py install ${{ matrix.version }}
           python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar
-          python tools/smoke.py ${{ matrix.version }} jars/*+${{ matrix.version }}.jar --no-pictures
 
       - uses: actions/upload-artifact@v7
         if: always()

@@ -1,6 +1,7 @@
 package com.w1z4r_d.loadinggames.early;
 
 import com.w1z4r_d.loadinggames.games.BundledFiles;
+import com.w1z4r_d.loadinggames.games.LoadingGames;
 import java.io.IOException;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforgespi.ILaunchContext;
@@ -20,6 +21,8 @@ public final class ModLocator implements IModFileCandidateLocator {
 
     @Override
     public void findCandidates(ILaunchContext context, IDiscoveryPipeline pipeline) {
+        // The first call after NeoForge has made its window.
+        LoadingGames.windowShown();
         try {
             var jar = BundledFiles.unpack(
                     FMLPaths.GAMEDIR.get(), "/META-INF/jarjar/loadinggames-mod.jar", "loadinggames-mod", ".jar");

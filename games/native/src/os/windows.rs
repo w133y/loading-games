@@ -49,6 +49,11 @@ impl Waker {
     }
 }
 
+pub use std::thread::sleep as pause;
+
+/// Only macOS needs the main thread.
+pub fn window_shown() {}
+
 pub fn prepare_thread() {
     unsafe {
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);

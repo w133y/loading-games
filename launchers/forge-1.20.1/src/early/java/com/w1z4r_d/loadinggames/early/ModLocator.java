@@ -1,6 +1,7 @@
 package com.w1z4r_d.loadinggames.early;
 
 import com.w1z4r_d.loadinggames.games.BundledFiles;
+import com.w1z4r_d.loadinggames.games.LoadingGames;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
@@ -30,6 +31,7 @@ public final class ModLocator extends AbstractJarFileModLocator {
     public void initArguments(Map<String, ?> arguments) {
         if (client && EarlyWindowLauncher.opensWindow(FMLLoader.launcherHandlerName())) {
             new ForgeLauncher().start();
+            LoadingGames.windowShown();
         }
     }
 

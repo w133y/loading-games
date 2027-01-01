@@ -257,6 +257,18 @@ fn request(mut env: EnvUnowned, request: Request) {
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_windowShown<'a>(
+    mut env: EnvUnowned<'a>,
+    _class: JClass<'a>,
+) {
+    env.with_env(|_| -> jni::errors::Result<()> {
+        os::window_shown();
+        Ok(())
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_isAlive<'a>(
     _env: EnvUnowned<'a>,
     _class: JClass<'a>,

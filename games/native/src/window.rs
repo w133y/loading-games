@@ -192,7 +192,7 @@ fn wait_for_game(link: &Link, timeout: Duration) -> Option<Game> {
         if let Some(game) = os::find_game() {
             return Some(game);
         }
-        std::thread::sleep(FIND_INTERVAL);
+        os::pause(FIND_INTERVAL);
     }
     None
 }

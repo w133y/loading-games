@@ -64,6 +64,16 @@ public final class LoadingGames {
     }
 
     /**
+     * The game window is there now. To be called by the thread that made it. On macOS only that one
+     * can open the panel, and it does not get to it by itself while it loads the game.
+     */
+    public static void windowShown() {
+        if (running.get()) {
+            Native.windowShown();
+        }
+    }
+
+    /**
      * The loading screen has reached its end and starts to disappear.
      *
      * @param text the last words next to the full progress bar

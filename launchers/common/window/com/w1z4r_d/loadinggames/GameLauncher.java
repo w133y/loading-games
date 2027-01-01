@@ -18,6 +18,7 @@ public final class GameLauncher implements Launcher {
 
     public static void windowShown() {
         LoadingGames.start(new GameLauncher());
+        LoadingGames.windowShown();
         LoadingGamesClient.start(GameLauncher::loadingFinished);
     }
 

@@ -1,6 +1,6 @@
 package com.w1z4r_d.loadinggames.games;
 
-/** Entry points of loadinggames.dll. Call only after the library has been loaded. */
+/** Entry points of the native library. Call only after the library has been loaded. */
 final class Native {
     static final int LOADED = 0;
     static final int FAILED = 1;
@@ -21,6 +21,9 @@ final class Native {
     static native void start(String dataDir, String themeDir, int[] screen, int colorScheme, int[] colors,
             boolean background, String[] names, int[] games, int firstGame, int maxFps, boolean effects,
             boolean reopen);
+
+    /** See {@link LoadingGames#windowShown}. */
+    static native void windowShown();
 
     /** See {@link Progress}. */
     static native void progress(float value, String main, String detail);

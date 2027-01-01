@@ -14,6 +14,7 @@ import os
 import platform
 import shutil
 import subprocess
+import time
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -46,10 +47,17 @@ LOADERS = {
 }
 
 
-def fetch(url):
+def fetch(url, attempts=4):
     request = urllib.request.Request(url, headers={"User-Agent": "generic-client"})
-    with urllib.request.urlopen(request, timeout=60) as answer:
-        return answer.read()
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            return answer.read()
+    except OSError as error:
+        # Also every error of urllib. A missing file will not appear.
+        if attempts == 1 or getattr(error, "code", 500) < 500:
+            raise
+    time.sleep(5)
+    return fetch(url, attempts - 1)
 
 
 def download(url, file, sha1=None):
