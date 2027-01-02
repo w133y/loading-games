@@ -1,2 +1,4 @@
-- Minecraft 26.2: the game no longer pauses by itself in the middle of loading
-- Linux with Wayland, Minecraft 26.3 and newer: pressing Space right at the end of loading no longer opens Singleplayer
+- F11 now works while a minigame is open
+- A minigame hides when the window gets too small for it, and comes back when there is room again
+- macOS: you can drag the sides of the window while a minigame covers it
+- Windows: the icon on the title screen no longer stops working after another program takes a picture of the windows
