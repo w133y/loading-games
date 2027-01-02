@@ -189,6 +189,10 @@ struct Target {
     surface: ObjectId,
     /// Holds all parts of the panel. It can not be seen itself and never moves: its place only
     /// changes when the game draws something.
+    ///
+    /// It is as big as the window. For the compositor the size of the window includes the panel. So
+    /// one that has just got smaller would end where the panel still does, and Sway would tell the
+    /// game to stay that big.
     holder: Part,
 }
 
@@ -612,6 +616,8 @@ pub struct Shell {
     glass_pixels: Vec<u32>,
     opacity: f32,
     sizes: Option<[(i32, i32); 2]>,
+    /// The sizes that the place of the panel belongs to.
+    placed: Option<[(i32, i32); 2]>,
     size_check: Instant,
     layout: Layout,
     /// The sides have to be painted again.
@@ -658,6 +664,7 @@ impl Shell {
             glass_pixels: vec![NOTHING; W * H],
             opacity: 0.0,
             sizes: None,
+            placed: None,
             size_check: Instant::now(),
             layout: Layout::default(),
             repaint: true,
@@ -696,10 +703,10 @@ impl Shell {
     }
 
     pub fn place(&mut self, layout: &Layout) {
-        let density = self.sizes.map_or(1.0, |[pixels, units]| pixels.0 as f64 / units.0 as f64);
-        if !self.state.shown || *layout != self.layout || density != self.state.density {
-            self.layout = *layout;
-            self.state.density = density;
+        if !self.state.shown || *layout != self.layout || self.placed != self.sizes {
+            (self.layout, self.placed) = (*layout, self.sizes);
+            self.state.density =
+                self.sizes.map_or(1.0, |[pixels, units]| pixels.0 as f64 / units.0 as f64);
             self.state.corner = (layout.picture_x, layout.picture_y);
             self.state.events.push(Event::Redraw);
         }
@@ -801,7 +808,11 @@ impl Shell {
             match self.colors.take() {
                 Some((buffer, pixel)) => {
                     pixel[0] = 0;
-                    panel.target.holder.surface.attach(Some(buffer), 0, 0);
+                    let Part { surface, view, .. } = &panel.target.holder;
+                    surface.attach(Some(buffer), 0, 0);
+                    if let Some([_, (w, h)]) = self.placed {
+                        view.set_destination(w, h);
+                    }
                 }
                 None => self.repaint = true,
             }
