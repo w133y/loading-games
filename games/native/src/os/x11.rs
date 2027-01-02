@@ -356,7 +356,8 @@ impl Shell {
 
     /// The player has switched to another window.
     ///
-    /// `settling` means that the game has just replaced its window: nobody has chosen the new one.
+    /// `settling` means that the game has just replaced its window or switched the full screen:
+    /// nobody has chosen the window.
     pub fn foreground_changed(&mut self, settling: bool) {
         let active = self.display.active_window();
         let came_from_elsewhere = settling || self.previous_active != self.window;

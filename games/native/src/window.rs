@@ -553,7 +553,7 @@ fn message_loop(
         }
         redraw |= window.repaint || window.panel.look() != before;
         if foreground {
-            window.shell.foreground_changed(window.settling());
+            window.shell.foreground_changed(window.settling() || link.is_switching());
         } else if game_changed {
             // A game that goes full screen puts itself above the panel.
             window.shell.restack();

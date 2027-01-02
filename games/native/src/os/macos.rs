@@ -713,12 +713,14 @@ impl Shell {
 
     /// The game window has got the keyboard.
     ///
-    /// `settling` means that the game has just replaced its window: nobody has chosen the new one.
+    /// `settling` means that the game has just replaced its window or switched the full screen:
+    /// nobody has chosen the window.
     pub fn foreground_changed(&mut self, settling: bool) {
         // Take it when the player comes to the game from another program. A click from the panel to
         // the game window is a choice, and a pressed button may be the start of dragging it.
         let dragging = CGEventSource::button_state(STATE, CGMouseButton::Left);
-        if (settling || !std::mem::take(&mut self.had_keyboard)) && !dragging {
+        let from_panel = std::mem::take(&mut self.had_keyboard);
+        if (settling || !from_panel) && !dragging {
             self.take_keyboard();
         }
     }

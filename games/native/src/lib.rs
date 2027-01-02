@@ -47,6 +47,8 @@ pub struct Shared {
     pub request: Option<Request>,
     /// The game is about to close its window.
     pub closing: bool,
+    /// When the game has gone full screen or back because of a key in the panel.
+    switched: Option<Instant>,
 }
 
 impl Shared {
@@ -77,6 +79,20 @@ impl Link {
         self.full_screen.fetch_xor(true, Ordering::Relaxed);
     }
 
+    /// The game does it right after this has returned true.
+    fn take_full_screen(&self) -> bool {
+        let switches = self.full_screen.swap(false, Ordering::Relaxed);
+        if switches {
+            self.lock().switched = Some(Instant::now());
+        }
+        switches
+    }
+
+    /// The window of the game gets the keyboard from the system, not from the player.
+    pub fn is_switching(&self) -> bool {
+        self.lock().switched.is_some_and(|at| at.elapsed() < SWITCH)
+    }
+
     pub fn lock(&self) -> MutexGuard<'_, Shared> {
         self.shared.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -91,6 +107,9 @@ static LINK: OnceLock<Link> = OnceLock::new();
 
 /// How long the game waits for the end of the panel when its window closes.
 const LAST_WORDS: Duration = Duration::from_secs(1);
+
+/// How long a window may need to go full screen or back. On macOS this is an animation.
+const SWITCH: Duration = Duration::from_secs(3);
 
 /// `loadinggames/latest.log` in the game folder. Failing to write it is never an error.
 pub struct Log {
@@ -319,7 +338,7 @@ pub extern "system" fn Java_com_w1z4r_1d_loadinggames_games_Native_switchesFullS
     _env: EnvUnowned<'a>,
     _class: JClass<'a>,
 ) -> jboolean {
-    LINK.get().is_some_and(|link| link.full_screen.swap(false, Ordering::Relaxed))
+    LINK.get().is_some_and(Link::take_full_screen)
 }
 
 #[unsafe(no_mangle)]

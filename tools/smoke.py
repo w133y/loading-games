@@ -16,6 +16,7 @@ needs grim too.
 import argparse
 import base64
 import html
+import json
 import os
 import platform
 import re
@@ -36,6 +37,8 @@ ICON = (24, 64)
 NARROW = (640, 480)
 # Of the panel.
 BACKGROUND = (0xEF, 0x32, 0x3D)
+# The share of the screen that has this color with the panel in a narrow window.
+LEAST = 0.03
 OPTIONS = {
     "version": "3465",
     "onboardAccessibility": "false",
@@ -62,13 +65,17 @@ class Linux:
     def key(self, name):
         subprocess.run(["xdotool", "key", self.KEYS[name]], check=True)
 
-    def click_icon(self, _process, hold=0.5):
-        window = self.window()
-        command = ["xdotool", "getwindowgeometry", "--shell", window]
+    def corner(self):
+        """The right bottom one, inside of the window."""
+        command = ["xdotool", "getwindowgeometry", "--shell", self.window()]
         answer = subprocess.run(command, check=True, capture_output=True, text=True).stdout
         size = dict(line.split("=") for line in answer.splitlines())
+        return int(size["WIDTH"]), int(size["HEIGHT"])
+
+    def click_icon(self, _process, hold=0.5):
+        right, bottom = self.corner()
         # Inside of the window: xdotool is wrong about its place when it has a frame.
-        place = ["--window", window, str(int(size["WIDTH"]) - ICON[0]), str(int(size["HEIGHT"]) - ICON[1])]
+        place = ["--window", self.window(), str(right - ICON[0]), str(bottom - ICON[1])]
         click = ["sleep", "0.3", "mousedown", "1", "sleep", str(hold), "mouseup", "1"]
         subprocess.run(["xdotool", "mousemove", *place, *click], check=True)
 
@@ -83,6 +90,19 @@ class Linux:
 
 class Wayland(Linux):
     """The window of the compositor shows only the game."""
+
+    def corner(self):
+        """Of the game in the window of the compositor."""
+
+        def windows(node):
+            if "pid" in node:
+                yield node["rect"]
+            for inner in node["nodes"] + node["floating_nodes"]:
+                yield from windows(inner)
+
+        command = ["swaymsg", "--raw", "--type", "get_tree"]
+        place = next(windows(json.loads(subprocess.run(command, check=True, capture_output=True).stdout)))
+        return place["x"] + place["width"], place["y"] + place["height"]
 
     def narrow(self, _process):
         width, height = NARROW
@@ -224,7 +244,7 @@ class Run:
             file = self.pictures / f"{self.name} {time.time() - self.start:05.1f} {name}.png"
             subprocess.run([*self.camera, str(file)], check=False, timeout=20)
 
-    def check_picture(self, name, shows_panel, least=0.06):
+    def check_picture(self, name, shows_panel):
         """The log does not tell whether the panel can really be seen. Returns its share of the screen."""
         self.picture(name)
         from PIL import Image
@@ -235,7 +255,7 @@ class Run:
         near = sum(all(abs(a - b) < 40 for a, b in zip(pixel, BACKGROUND)) for pixel in pixels)
         share = near / len(pixels)
         print(f"{self.name}, {name}: {share:.1%} of the screen look like the panel")
-        self.check(f"{name}: the panel {'can not' if shows_panel else 'can still'} be seen", (share > least) == shows_panel)
+        self.check(f"{name}: the panel {'can not' if shows_panel else 'can still'} be seen", (share > LEAST) == shows_panel)
         return share
 
     def check(self, what, good):
@@ -327,14 +347,14 @@ def check_sizes(run, desktop):
     """The panel follows the window, and F11 in the panel is for the game."""
     desktop.narrow(run.game.pid)
     time.sleep(1)
-    narrow = run.check_picture("narrow", True, 0.03)
+    narrow = run.check_picture("narrow", True)
     desktop.key("full screen")
     time.sleep(3)
     full = run.check_picture("full screen", True)
     run.check("F11 in the panel does not make the game full screen", full > narrow * 1.5)
     desktop.key("full screen")
     time.sleep(3)
-    again = run.check_picture("narrow again", True, 0.03)
+    again = run.check_picture("narrow again", True)
     run.check("the panel has another size after the full screen", abs(again - narrow) < 0.02)
 
 
