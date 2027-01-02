@@ -321,8 +321,7 @@ def press(run, desktop):
     # Shorter than any person can, like from a touchpad.
     desktop.click_icon(run.game.pid, hold=0.01)
     run.check("the icon does not open the panel", last("Opened from the title screen"))
-    run.check_picture("icon", True)
-    check_sizes(run, desktop)
+    check_sizes(run, desktop, run.check_picture("icon", True))
     desktop.key("space")
     time.sleep(0.5)
     desktop.key("escape")
@@ -343,11 +342,12 @@ def press(run, desktop):
     run.check("the game has not closed well", run.game.wait(timeout=30) == 0)
 
 
-def check_sizes(run, desktop):
+def check_sizes(run, desktop, usual):
     """The panel follows the window, and F11 in the panel is for the game."""
     desktop.narrow(run.game.pid)
     time.sleep(1)
     narrow = run.check_picture("narrow", True)
+    run.check("the window has not got narrower", narrow < usual * 0.9)
     desktop.key("full screen")
     time.sleep(3)
     full = run.check_picture("full screen", True)

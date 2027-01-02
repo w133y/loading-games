@@ -30,6 +30,9 @@ use crate::window::Layout;
 const POLL: Duration = Duration::from_millis(16);
 const IDLE_POLL: Duration = Duration::from_millis(33);
 
+/// The sides of a window can be dragged from so far inside of it, in points.
+const SIDE: CGFloat = 5.0;
+
 /// How much time the main thread has for opening the panel in the middle of loading the game.
 const OPENING: Duration = Duration::from_millis(100);
 
@@ -72,6 +75,8 @@ struct Place {
     screen_height: CGFloat,
     /// Pixels in one point.
     density: CGFloat,
+    /// The player can change the size with the mouse.
+    resizable: bool,
 }
 
 static INBOX: Mutex<Inbox> = Mutex::new(Inbox {
@@ -85,6 +90,7 @@ static INBOX: Mutex<Inbox> = Mutex::new(Inbox {
         rect: CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } },
         screen_height: 0.0,
         density: 1.0,
+        resizable: false,
     },
     has_keyboard: false,
     game_has_keyboard: false,
@@ -268,12 +274,15 @@ impl MainPanel {
     fn place(&self, game: &NSWindow, main: MainThreadMarker) {
         let view = game.contentView().map(|view| view.frame()).unwrap_or_default();
         let screens = NSScreen::screens(main);
+        let style = game.styleMask();
         inbox().game = Place {
             exists: true,
             minimized: game.isMiniaturized(),
             rect: game.convertRectToScreen(view),
             screen_height: screens.firstObject().map_or(0.0, |screen| screen.frame().size.height),
             density: game.backingScaleFactor(),
+            resizable: style.contains(NSWindowStyleMask::Resizable)
+                && !style.contains(NSWindowStyleMask::FullScreen),
         };
     }
 
@@ -386,6 +395,13 @@ impl MainPanel {
                 game.removeChildWindow(window);
             }
             window.orderOut(None);
+        }
+    }
+
+    /// The game window gets it.
+    fn give_mouse(&self, give: bool) {
+        if let Some(window) = &*self.window.borrow() {
+            window.setIgnoresMouseEvents(give);
         }
     }
 
@@ -557,6 +573,8 @@ struct Input {
     /// come through the main thread, later.
     keys_can_be_read: bool,
     mouse: Option<(i32, i32)>,
+    /// The panel covers a side of the game window, and the mouse is there.
+    at_side: bool,
     button: bool,
     /// Grows with every click, also with those that are too short to be seen.
     clicks: u32,
@@ -586,8 +604,13 @@ impl Input {
 
         let clicks = Self::count_clicks();
         let clicked = std::mem::replace(&mut self.clicks, clicks) != clicks;
+        let position = Self::position(place, layout);
+        let at_side = position.is_some_and(|(_, at_side)| at_side);
+        if std::mem::replace(&mut self.at_side, at_side) != at_side {
+            on_main_thread(move |_| PANEL.with(|panel| panel.give_mouse(at_side)));
+        }
         // Like in any other program, the first click only brings the game to the front.
-        let mouse = if is_active { self.position(place, layout) } else { None };
+        let mouse = position.filter(|_| is_active && !at_side).map(|(mouse, _)| mouse);
         if mouse != self.mouse {
             events.push(mouse.map_or(Event::MouseLeft, |(x, y)| Event::Mouse(x, y)));
             self.mouse = mouse;
@@ -606,14 +629,18 @@ impl Input {
         }
     }
 
-    /// In pixels of the panel window, if the mouse is over it.
-    fn position(&self, place: &Place, layout: &Layout) -> Option<(i32, i32)> {
+    /// In pixels of the panel window, if the mouse is over it, and whether that is a side of the
+    /// game window.
+    fn position(place: &Place, layout: &Layout) -> Option<((i32, i32), bool)> {
         let event = CGEvent::new(None)?;
         let CGPoint { x, y } = CGEvent::location(Some(&event));
-        let top = place.screen_height - place.rect.origin.y - place.rect.size.height;
-        let x = ((x - place.rect.origin.x) * place.density) as i32 - layout.x;
-        let y = ((y - top) * place.density) as i32 - layout.y;
-        ((0..layout.w).contains(&x) && (0..layout.h).contains(&y)).then_some((x, y))
+        let CGRect { origin, size } = place.rect;
+        let (left, top) = (x - origin.x, y - (place.screen_height - origin.y - size.height));
+        let x = (left * place.density) as i32 - layout.x;
+        let y = (top * place.density) as i32 - layout.y;
+        let to_side = left.min(size.width - left).min(size.height - top);
+        ((0..layout.w).contains(&x) && (0..layout.h).contains(&y))
+            .then_some(((x, y), place.resizable && to_side < SIDE))
     }
 }
 
@@ -658,7 +685,8 @@ impl Shell {
         self.game = game;
         self.shown = false;
         self.had_keyboard = false;
-        self.input = Input { clicks: Input::count_clicks(), ..Input::default() };
+        let at_side = self.input.at_side;
+        self.input = Input { clicks: Input::count_clicks(), at_side, ..Input::default() };
         on_main_thread(move |main| PANEL.with(|panel| panel.follow(game, main)));
     }
 
