@@ -1,4 +1,5 @@
 - F11 now works while a minigame is open
 - A minigame hides when the window gets too small for it, and comes back when there is room again
 - macOS: you can drag the sides of the window while a minigame covers it
+- Linux with Wayland: the window can be made smaller while a minigame is open
 - Windows: the icon on the title screen no longer stops working after another program takes a picture of the windows
